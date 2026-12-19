@@ -1,3 +1,6 @@
+// Release builds on Windows are GUI apps: no console window behind Flux.
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod app;
 mod config;
 mod fs;
@@ -17,7 +20,8 @@ const USAGE: &str = "usage:
   flux --pick --out FILE [--multiple] [--directory] [--save NAME] [--title TEXT]
        [--filter 'NAME<US>g:*.png<RS>m:image/*' ...] [--filter-current N] [DIR]
                                 file-picker window; chosen paths go to FILE, one per line
-  flux --portal                 run the xdg-desktop-portal FileChooser backend";
+  flux --portal                 run the xdg-desktop-portal FileChooser backend
+  flux --version";
 
 fn main() {
     let mut args = std::env::args_os().skip(1);
@@ -45,6 +49,12 @@ fn main() {
             Some("--title") => title = args.next().map(|s| s.to_string_lossy().into_owned()),
             Some("--filter") => filters.extend(args.next().and_then(|s| fs::FileFilter::decode(&s.to_string_lossy()))),
             Some("--filter-current") => filter_current = args.next().and_then(|s| s.to_str()?.parse().ok()),
+            Some("-V" | "--version") => {
+                println!("flux {}", env!("CARGO_PKG_VERSION"));
+                return;
+            }
+            // Old macOS versions pass a process serial number to apps opened from Finder.
+            Some(s) if s.starts_with("-psn_") => {}
             Some("-h" | "--help") => {
                 println!("{USAGE}");
                 return;

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Flux
+GenericName=File Explorer
+Comment=Keyboard-first file explorer with Miller columns
+Exec=@BIN@ %f
+Icon=flux
+Terminal=false
+Categories=System;FileTools;FileManager;Utility;
+Keywords=files;folders;explorer;browser;miller;
+MimeType=inode/directory;
+StartupWMClass=flux
