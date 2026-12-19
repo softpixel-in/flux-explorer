@@ -93,7 +93,9 @@ Download the package for your system from the [latest release](https://github.co
 | Windows 10 / 11 | `Flux-<version>-windows-x64-setup.exe` | Run the installer. Per-user by default; optional desktop shortcut and "Open in Flux" folder menu. A portable `.zip` is also provided. |
 | macOS 11+ | `Flux-<version>-macos-universal.dmg` | Open it and drag Flux to Applications. Runs natively on Apple Silicon and Intel. |
 
-The macOS app is not notarized yet. On first launch macOS will refuse to open it: open System Settings, Privacy & Security, and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/Flux.app`). On Windows, SmartScreen may ask once: **More info**, then **Run anyway**.
+**macOS, first launch.** Flux is not notarized by Apple (that needs a paid developer account), so the first launch shows "Apple could not verify Flux is free of malware". Click **Done**, open **System Settings > Privacy & Security**, scroll to the message about Flux and click **Open Anyway**, then confirm. This is needed once. Or run `xattr -dr com.apple.quarantine /Applications/Flux.app` in Terminal.
+
+**Windows.** SmartScreen may warn once because the installer is not code-signed yet: **More info**, then **Run anyway**.
 
 Development builds of every commit are attached to each [build run](https://github.com/softpixel-in/flux-explorer/actions/workflows/build.yml) under Artifacts.
 

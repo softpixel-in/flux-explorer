@@ -1,0 +1,20 @@
+Opening Flux for the first time
+===============================
+
+Flux is free and open source, but it is not notarized by Apple (that needs a
+paid developer account), so macOS blocks the first launch with
+"Apple could not verify Flux is free of malware".
+
+To open it (only needed once):
+
+  1. Drag Flux into Applications.
+  2. Open Flux. When the warning appears, click Done.
+  3. Open System Settings > Privacy & Security.
+  4. Scroll down to Security: "Flux was blocked..." and click Open Anyway.
+  5. Confirm with your password, then click Open.
+
+Or, in Terminal:
+
+  xattr -dr com.apple.quarantine /Applications/Flux.app
+
+Source code and checksums: https://github.com/softpixel-in/flux-explorer

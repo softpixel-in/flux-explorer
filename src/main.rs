@@ -90,7 +90,14 @@ fn main() {
     Application::new().run(move |cx: &mut App| {
         theme::init_font(&cx.text_system().all_font_names());
         let picking = pick.is_some();
-        let (w, h) = if picking { (1100., 680.) } else { (1280., 800.) };
+        let (mut w, mut h): (f32, f32) = if picking { (1100., 680.) } else { (1280., 800.) };
+        // Never open larger than the screen (small laptops, high scaling): macOS and
+        // some compositors squeeze an oversized window and the drawing goes wrong.
+        if let Some(d) = cx.primary_display() {
+            let screen = d.bounds().size;
+            w = w.min(f32::from(screen.width) * 0.92);
+            h = h.min(f32::from(screen.height) * 0.88);
+        }
         let bounds = Bounds::centered(None, size(px(w), px(h)), cx);
         let title = match &pick {
             Some(p) => format!("{} — Flux", p.title),
@@ -103,7 +110,7 @@ fn main() {
                 titlebar: Some(TitlebarOptions { title: Some(title.into()), ..Default::default() }),
                 // A separate class so the window manager can float picker dialogs.
                 app_id: Some(if picking { "flux-picker" } else { "flux" }.into()),
-                window_min_size: Some(size(px(900.), px(500.))),
+                window_min_size: Some(size(px(w.min(900.)), px(h.min(500.)))),
                 ..Default::default()
             },
             move |window, cx| cx.new(|cx| app::Explorer::new(start.clone(), pick.take(), window, cx)),
