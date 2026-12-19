@@ -29,3 +29,7 @@ Linux needs the usual GPUI build dependencies (fontconfig, freetype, xkbcommon, 
 ## Icons
 
 App icons for every platform are generated from one design by `scripts/make_icons.py`; see `assets/icon/README.md`.
+
+## License
+
+MIT, see [LICENSE](LICENSE). Vendored code in `vendor/` keeps its own license.

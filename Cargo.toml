@@ -2,6 +2,9 @@
 name = "flux"
 version = "0.1.0"
 edition = "2024"
+license = "MIT"
+description = "Keyboard-first Miller-column file explorer"
+repository = "https://github.com/Najeer-k11/flux-explorer"
 
 [dependencies]
 gpui = "0.2.2"
