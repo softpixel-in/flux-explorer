@@ -1,6 +1,10 @@
 use std::{
     fs, io,
     path::{Path, PathBuf},
+    sync::{
+        Mutex,
+        atomic::{AtomicBool, AtomicU64, Ordering},
+    },
     time::SystemTime,
 };
 
@@ -362,7 +366,62 @@ pub fn unique_dest(dir: &Path, name: &std::ffi::OsStr) -> PathBuf {
         .unwrap()
 }
 
-pub fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
+// ------------------------------------------------------------------ transfers with progress
+
+/// Shared between a running copy / move and the UI that draws its progress bar.
+#[derive(Default)]
+pub struct Progress {
+    /// Bytes copied so far, and the bytes the whole job has to copy.
+    pub done: AtomicU64,
+    pub total: AtomicU64,
+    /// Top-level items finished.
+    pub items: AtomicU64,
+    /// File being copied right now.
+    pub current: Mutex<String>,
+    pub cancel: AtomicBool,
+    /// Tests: cancel by itself once this many bytes are copied.
+    #[cfg(test)]
+    pub cancel_at: Option<u64>,
+}
+
+impl Progress {
+    fn cancelled(&self) -> io::Result<()> {
+        #[cfg(test)]
+        if self.cancel_at.is_some_and(|n| self.done.load(Ordering::Relaxed) >= n) {
+            self.cancel.store(true, Ordering::Relaxed);
+        }
+        if self.cancel.load(Ordering::Relaxed) {
+            Err(io::Error::new(io::ErrorKind::Interrupted, "cancelled"))
+        } else {
+            Ok(())
+        }
+    }
+}
+
+/// "Permission denied" without the "(os error 13)" tail, lower-cased like Flux's other messages.
+fn err_text(e: &io::Error) -> String {
+    let s = e.to_string();
+    let s = s.split(" (os error").next().unwrap_or(&s);
+    let mut c = s.chars();
+    c.next().map(|f| f.to_lowercase().chain(c).collect()).unwrap_or_default()
+}
+
+/// Bytes a copy of `p` has to write (files only, symlinks not followed).
+pub fn tree_size(p: &Path) -> u64 {
+    let Ok(m) = fs::symlink_metadata(p) else { return 0 };
+    if m.is_dir() {
+        fs::read_dir(p).map(|rd| rd.flatten().map(|e| tree_size(&e.path())).sum()).unwrap_or(0)
+    } else if m.file_type().is_symlink() {
+        0
+    } else {
+        m.len()
+    }
+}
+
+/// `copy_recursive` that reports progress and stops when cancelled. A file cut
+/// short by cancelling is removed, so nothing half-written is left behind.
+pub fn copy_with_progress(src: &Path, dst: &Path, pr: &Progress) -> io::Result<()> {
+    pr.cancelled()?;
     let meta = fs::symlink_metadata(src)?;
     let ft = meta.file_type();
     if ft.is_symlink() {
@@ -374,31 +433,97 @@ pub fn copy_recursive(src: &Path, dst: &Path) -> io::Result<()> {
         fs::create_dir(dst)?;
         for e in fs::read_dir(src)? {
             let e = e?;
-            copy_recursive(&e.path(), &dst.join(e.file_name()))?;
+            copy_with_progress(&e.path(), &dst.join(e.file_name()), pr)?;
         }
         fs::set_permissions(dst, meta.permissions())
     } else {
-        fs::copy(src, dst).map(|_| ())
+        if let Ok(mut c) = pr.current.lock() {
+            *c = src.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        }
+        // Small files: the OS copy (reflinks, copy_file_range) is fastest.
+        if meta.len() < 4 << 20 {
+            fs::copy(src, dst)?;
+            pr.done.fetch_add(meta.len(), Ordering::Relaxed);
+            return Ok(());
+        }
+        let r = (|| {
+            let mut from = fs::File::open(src)?;
+            let mut to = fs::File::create(dst)?;
+            let mut buf = vec![0u8; 1 << 20];
+            loop {
+                pr.cancelled()?;
+                let n = io::Read::read(&mut from, &mut buf)?;
+                if n == 0 {
+                    break;
+                }
+                io::Write::write_all(&mut to, &buf[..n])?;
+                pr.done.fetch_add(n as u64, Ordering::Relaxed);
+            }
+            to.set_permissions(meta.permissions())
+        })();
+        if r.is_err() {
+            let _ = fs::remove_file(dst);
+        }
+        r
     }
 }
 
-pub fn move_path(src: &Path, dst: &Path) -> io::Result<()> {
-    if dst.starts_with(src) {
-        return Err(io::Error::other("can't move a folder into itself"));
-    }
-    match fs::rename(src, dst) {
-        Ok(()) => Ok(()),
-        // Different filesystem / drive: fall back to copy + delete.
-        Err(e) if platform::is_cross_device(&e) => {
-            copy_recursive(src, dst)?;
-            if fs::symlink_metadata(src)?.is_dir() {
-                fs::remove_dir_all(src)
-            } else {
-                fs::remove_file(src)
+/// Copy or move `srcs` into `dir`, reporting progress. Moves within one drive are
+/// instant renames; the rest is copied, and a moved source is deleted only after
+/// its copy completed. Returns the destinations that were finished.
+pub fn transfer(srcs: &[PathBuf], dir: &Path, copy: bool, pr: &Progress) -> (Vec<PathBuf>, Option<String>) {
+    let mut done = vec![];
+    let mut pending = vec![];
+    for src in srcs {
+        let Some(name) = src.file_name() else { continue };
+        // Dropping something where it already is does nothing.
+        if !copy && src.parent() == Some(dir) {
+            continue;
+        }
+        if dir.starts_with(src) {
+            return (done, Some(format!("can't put {} inside itself", name.to_string_lossy())));
+        }
+        let dest = unique_dest(dir, name);
+        if !copy {
+            match fs::rename(src, &dest) {
+                Ok(()) => {
+                    pr.items.fetch_add(1, Ordering::Relaxed);
+                    done.push(dest);
+                    continue;
+                }
+                Err(e) if platform::is_cross_device(&e) => {}
+                Err(e) => return (done, Some(format!("can't move {} to {}: {}", name.to_string_lossy(), display_path(dir), err_text(&e)))),
             }
         }
-        Err(e) => Err(e),
+        pending.push((src.clone(), dest));
     }
+    let total: u64 = pending.iter().map(|(s, _)| tree_size(s)).sum();
+    pr.total.store(total, Ordering::Relaxed);
+    for (src, dest) in pending {
+        if let Err(e) = copy_with_progress(&src, &dest, pr) {
+            if e.kind() == io::ErrorKind::Interrupted {
+                // Drop the unfinished item entirely; finished ones stay.
+                let _ = if dest.is_dir() { fs::remove_dir_all(&dest) } else { fs::remove_file(&dest) };
+                return (done, Some("cancelled".into()));
+            }
+            let verb = if copy { "copy" } else { "move" };
+            let name = src.file_name().unwrap_or_default().to_string_lossy();
+            return (done, Some(format!("can't {verb} {name} to {}: {}", display_path(dir), err_text(&e))));
+        }
+        if !copy {
+            let r = if fs::symlink_metadata(&src).map(|m| m.is_dir()).unwrap_or(false) {
+                fs::remove_dir_all(&src)
+            } else {
+                fs::remove_file(&src)
+            };
+            if let Err(e) = r {
+                return (done, Some(format!("copied, but couldn't remove {}: {}", src.display(), err_text(&e))));
+            }
+        }
+        pr.items.fetch_add(1, Ordering::Relaxed);
+        done.push(dest);
+    }
+    (done, None)
 }
 
 // ------------------------------------------------------------------ archives
@@ -723,6 +848,60 @@ mod tests {
     fn builtin_mime_table() {
         let images: Vec<String> = BUILTIN_MIME.iter().filter(|(m, _)| m.starts_with("image/")).map(|(_, e)| e.to_string()).collect();
         assert!(images.iter().any(|e| e.contains("jpg")) && images.iter().any(|e| e.contains("webp")));
+    }
+
+    #[test]
+    fn transfer_copy_move_cancel() {
+        use std::sync::atomic::Ordering;
+        let root = std::env::temp_dir().join(format!("flux-transfer-test-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        let (a, b) = (root.join("a"), root.join("b"));
+        fs::create_dir_all(a.join("sub")).unwrap();
+        fs::create_dir_all(&b).unwrap();
+        fs::write(a.join("small.txt"), "hi").unwrap();
+        fs::write(a.join("sub/big.bin"), vec![7u8; 6 << 20]).unwrap();
+
+        // Copy a folder: everything arrives, progress counts every byte.
+        let pr = Progress::default();
+        let (done, err) = transfer(&[a.clone()], &b, true, &pr);
+        assert!(err.is_none(), "{err:?}");
+        assert_eq!(done, vec![b.join("a")]);
+        assert_eq!(fs::read(b.join("a/sub/big.bin")).unwrap().len(), 6 << 20);
+        assert_eq!(pr.done.load(Ordering::Relaxed), pr.total.load(Ordering::Relaxed));
+        assert_eq!(pr.total.load(Ordering::Relaxed), 2 + (6 << 20));
+
+        // Copy again: a numbered name, the first copy untouched.
+        let (done, _) = transfer(&[a.join("small.txt")], &b.join("a"), true, &Progress::default());
+        assert_eq!(done, vec![b.join("a/small (2).txt")]);
+
+        // Move (same filesystem: a rename).
+        let (done, err) = transfer(&[a.join("small.txt")], &b, false, &Progress::default());
+        assert!(err.is_none() && !a.join("small.txt").exists() && done == vec![b.join("small.txt")]);
+
+        // Never into itself; moving to where it already is does nothing.
+        let (_, err) = transfer(&[a.clone()], &a.join("sub"), true, &Progress::default());
+        assert!(err.unwrap().contains("inside itself"));
+        let (done, err) = transfer(&[b.join("small.txt")], &b, false, &Progress::default());
+        assert!(done.is_empty() && err.is_none());
+
+        // Cancelled halfway through a big file (as Esc does): the partial copy is
+        // removed, files finished earlier in the same job stay.
+        fs::write(a.join("sub/aaa.txt"), "first").unwrap();
+        let dest = root.join("out");
+        fs::create_dir_all(&dest).unwrap();
+        let pr = Progress { cancel_at: Some(2 << 20), ..Default::default() };
+        let (done, err) = transfer(&[a.join("sub/aaa.txt"), a.join("sub/big.bin")], &dest, true, &pr);
+        assert_eq!(err.as_deref(), Some("cancelled"));
+        assert_eq!(done, vec![dest.join("aaa.txt")]);
+        assert!(dest.join("aaa.txt").exists() && !dest.join("big.bin").exists());
+
+        // Cancelled before starting: nothing half-copied is left.
+        let pr = Progress::default();
+        pr.cancel.store(true, Ordering::Relaxed);
+        let (done, err) = transfer(&[a.join("sub")], &root, true, &pr);
+        assert!(done.is_empty() && err.as_deref() == Some("cancelled"));
+        assert!(!root.join("sub").exists());
+        fs::remove_dir_all(&root).unwrap();
     }
 
     #[test]

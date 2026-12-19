@@ -1,13 +1,15 @@
 use std::{
     collections::{HashMap, HashSet},
     path::{Path, PathBuf},
+    sync::{Arc, atomic::Ordering},
+    time::{Duration, Instant},
 };
 
 use gpui::{Rgba, 
     ClipboardItem, Context, FocusHandle, InteractiveElement, IntoElement, KeyDownEvent,
     MouseButton, MouseDownEvent, ObjectFit, ParentElement, Pixels, Point, Render, ScrollStrategy,
     SharedString, StatefulInteractiveElement, Styled, StyledImage, UniformListScrollHandle, Window,
-    div, img, point, prelude::FluentBuilder, px, uniform_list,
+    App, AppContext, ExternalPaths, Modifiers, div, img, point, prelude::FluentBuilder, px, uniform_list,
 };
 
 use crate::{
@@ -177,6 +179,49 @@ struct Tab {
 }
 
 /// A destructive action waiting for y.
+/// Files being dragged inside Flux.
+#[derive(Clone)]
+struct DraggedFiles {
+    paths: Vec<PathBuf>,
+}
+
+/// The little label that follows the pointer while dragging.
+struct DragPreview {
+    label: String,
+    bg: Rgba,
+    fg: Rgba,
+}
+
+impl Render for DragPreview {
+    fn render(&mut self, _: &mut Window, _: &mut Context<Self>) -> impl IntoElement {
+        div()
+            .px(px(10.))
+            .py(px(5.))
+            .rounded(px(5.))
+            .bg(self.bg)
+            .text_color(self.fg)
+            .font_family(theme::mono())
+            .text_size(px(12.))
+            .shadow_md()
+            .child(self.label.clone())
+    }
+}
+
+/// Where dropped files go.
+#[derive(Clone)]
+enum DropTarget {
+    Dir(PathBuf),
+    Trash,
+}
+
+/// A running copy or move, drawn as a progress bar in the status bar.
+struct Transfer {
+    progress: Arc<fs::Progress>,
+    copy: bool,
+    count: usize,
+    started: Instant,
+}
+
 enum Confirm {
     Delete(Vec<PathBuf>),
     EmptyTrash,
@@ -209,6 +254,7 @@ pub struct Explorer {
     replace_armed: Option<PathBuf>,
     message: Option<(String, bool)>,
     busy: bool,
+    transfer: Option<Transfer>,
     show_hidden: bool,
     sort: SortKey,
     descending: bool,
@@ -265,6 +311,7 @@ impl Explorer {
             replace_armed: None,
             message: None,
             busy: false,
+            transfer: None,
             show_hidden: cfg.show_hidden,
             sort: SortKey::Name,
             descending: false,
@@ -561,54 +608,157 @@ impl Explorer {
             self.flash("nothing to paste", true, cx);
             return;
         };
-        if self.busy {
+        let dir = self.cwd().to_path_buf();
+        self.start_transfer(srcs, dir, op == Op::Copy, op == Op::Cut, cx);
+    }
+
+    /// Copy or move in the background with a progress bar; Esc cancels.
+    fn start_transfer(&mut self, srcs: Vec<PathBuf>, dir: PathBuf, copy: bool, from_clipboard: bool, cx: &mut Context<Self>) {
+        if self.busy || srcs.is_empty() {
             return;
         }
-        let dir = self.cwd().to_path_buf();
         self.busy = true;
-        let verb = if op == Op::Copy { "copying" } else { "moving" };
-        self.flash(format!("{verb} {} item(s)…", srcs.len()), false, cx);
+        self.message = None;
+        let progress = Arc::new(fs::Progress::default());
+        self.transfer = Some(Transfer { progress: progress.clone(), copy, count: srcs.len(), started: Instant::now() });
+        cx.notify();
         let ex = cx.background_executor().clone();
+        // Redraw the bar while the job runs.
+        let tick = ex.clone();
         cx.spawn(async move |this, cx| {
-            let work = ex.spawn(async move {
-                let mut done = 0;
-                let mut last_dest = None;
-                for src in &srcs {
-                    let Some(name) = src.file_name() else { continue };
-                    let dest = fs::unique_dest(&dir, name);
-                    let r = match op {
-                        Op::Copy => fs::copy_recursive(src, &dest),
-                        Op::Cut => fs::move_path(src, &dest),
-                    };
-                    if let Err(e) = r {
-                        return (done, last_dest, Some(format!("{}: {e}", src.display())));
-                    }
-                    done += 1;
-                    last_dest = Some(dest);
+            loop {
+                tick.timer(Duration::from_millis(120)).await;
+                let running = this.update(cx, |this, cx| {
+                    cx.notify();
+                    this.transfer.is_some()
+                });
+                if !matches!(running, Ok(true)) {
+                    break;
                 }
-                (done, last_dest, None)
-            });
-            let (done, last, err) = work.await;
+            }
+        })
+        .detach();
+        cx.spawn(async move |this, cx| {
+            let target = dir.clone();
+            let (done, err) = ex.spawn(async move { fs::transfer(&srcs, &target, copy, &progress) }).await;
             this.update(cx, |this, cx| {
                 this.busy = false;
-                if op == Op::Cut && err.is_none() {
+                this.transfer = None;
+                if from_clipboard && !copy && err.is_none() {
                     this.clipboard = None;
                 }
-                if let Some(p) = last {
+                if let Some(p) = done.last() {
                     if p.parent() == Some(this.cwd()) {
                         let cwd = this.cwd().to_path_buf();
-                        this.cursor.insert(cwd, p);
+                        this.cursor.insert(cwd, p.clone());
                     }
                 }
+                this.marks.clear();
+                this.rescan_drives();
                 this.load();
+                let n = done.len();
+                let what = if n == 1 { "1 item".to_string() } else { format!("{n} items") };
+                let verb = if copy { "copied" } else { "moved" };
+                let into = fs::display_path(&dir);
                 match err {
+                    Some(e) if e == "cancelled" => this.flash(format!("cancelled · {verb} {what} before stopping"), false, cx),
                     Some(e) => this.flash(e, true, cx),
-                    None => this.flash(format!("pasted {done}"), false, cx),
+                    None if n == 0 => this.flash("already there", false, cx),
+                    None => this.flash(format!("{verb} {what} to {into}"), false, cx),
                 }
             })
             .ok();
         })
         .detach();
+    }
+
+    fn cancel_transfer(&mut self) -> bool {
+        match &self.transfer {
+            Some(t) => {
+                t.progress.cancel.store(true, Ordering::Relaxed);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Files dropped on a folder, a pin, a drive, a tab or the trash. Same drive
+    /// moves, another drive copies; Ctrl forces a copy, Shift a move. Files from
+    /// other apps are copied unless Shift is held.
+    fn drop_files(&mut self, paths: Vec<PathBuf>, target: DropTarget, external: bool, m: Modifiers, cx: &mut Context<Self>) {
+        let paths: Vec<PathBuf> = paths.into_iter().filter(|p| p.exists() || p.is_symlink()).collect();
+        if paths.is_empty() {
+            return;
+        }
+        match target {
+            DropTarget::Trash => {
+                if external {
+                    return self.flash("drop files from other apps into a folder", true, cx);
+                }
+                self.marks = paths.into_iter().collect();
+                self.trash(cx);
+            }
+            DropTarget::Dir(dir) => {
+                // A click that wobbled into a tiny drag: nothing to do.
+                if paths.iter().any(|p| *p == dir) {
+                    return;
+                }
+                if paths.iter().any(|p| dir.starts_with(p)) {
+                    return self.flash("can't drop a folder into itself", true, cx);
+                }
+                let copy = if m.control || m.alt {
+                    true
+                } else if m.shift {
+                    false
+                } else if external {
+                    true
+                } else {
+                    !crate::platform::same_device(&paths[0], &dir)
+                };
+                if !copy && paths.iter().all(|p| p.parent() == Some(dir.as_path())) {
+                    return;
+                }
+                self.start_transfer(paths, dir, copy, false, cx);
+            }
+        }
+    }
+
+    /// Make `el` accept dropped files (from Flux or from other apps), lit up while hovered.
+    fn drop_zone<E: InteractiveElement>(&self, el: E, target: DropTarget, strong: bool, cx: &mut Context<Self>) -> E {
+        let (acc, _) = self.accent.colors();
+        let lit = if strong { Rgba { a: 0.30, ..acc } } else { theme::hover() };
+        let t2 = target.clone();
+        el.drag_over::<DraggedFiles>(move |s, _, _, _| s.bg(lit))
+            .drag_over::<ExternalPaths>(move |s, _, _, _| s.bg(lit))
+            .on_drop(cx.listener(move |this, d: &DraggedFiles, w, cx| {
+                this.drop_files(d.paths.clone(), target.clone(), false, w.modifiers(), cx)
+            }))
+            .on_drop(cx.listener(move |this, d: &ExternalPaths, w, cx| {
+                this.drop_files(d.paths().to_vec(), t2.clone(), true, w.modifiers(), cx)
+            }))
+    }
+
+    /// Folder shown by a column, for drops on its empty space.
+    fn column_dir(&self, col: Col) -> Option<PathBuf> {
+        let cwd = self.cwd();
+        match col {
+            Col::Cur => Some(cwd.to_path_buf()),
+            Col::Parent => cwd.parent().map(Path::to_path_buf),
+            Col::Grand => cwd.parent().and_then(Path::parent).map(Path::to_path_buf),
+            Col::Preview => self.selected().filter(|e| e.is_dir).map(|e| e.path.clone()),
+        }
+    }
+
+    /// What dragging row `ix` of `col` carries: the marked items if it is one of them.
+    fn drag_paths(&self, col: Col, ix: usize) -> Vec<PathBuf> {
+        let Some(e) = self.entries(col).get(ix) else { return vec![] };
+        if col == Col::Cur && self.marks.contains(&e.path) {
+            let mut v: Vec<PathBuf> = self.marks.iter().cloned().collect();
+            v.sort();
+            v
+        } else {
+            vec![e.path.clone()]
+        }
     }
 
     fn trash(&mut self, cx: &mut Context<Self>) {
@@ -732,6 +882,10 @@ impl Explorer {
             } else {
                 self.flash("cancelled", false, cx);
             }
+            return;
+        }
+        if key == "escape" && self.input.is_none() && self.cancel_transfer() {
+            self.flash("cancelling…", false, cx);
             return;
         }
         // The guide: ? / F1 from anywhere (except while typing) opens the Keys tab.
@@ -986,7 +1140,7 @@ impl Explorer {
         }
     }
 
-    fn row(&self, col: Col, ix: usize, cx: &mut Context<Self>) -> impl IntoElement {
+    fn row(&self, col: Col, ix: usize, cx: &mut Context<Self>) -> gpui::AnyElement {
         let e = &self.entries(col)[ix];
         let (acc, on_acc) = self.accent.colors();
         let trail = match col {
@@ -1017,8 +1171,14 @@ impl Explorer {
             fs::short_size(e.size)
         };
         let (fg, size_fg) = if selected { (on_acc, on_acc) } else { (name_color, theme::dim()) };
+        let dragged = DraggedFiles { paths: self.drag_paths(col, ix) };
+        let drag_label = match dragged.paths.len() {
+            1 => e.name.clone(),
+            n => format!("{n} items"),
+        };
+        let folder = e.is_dir.then(|| e.path.clone());
 
-        div()
+        let row = div()
             .id(SharedString::from(format!("{}-{ix}", col_id(col))))
             .h(px(ROW_H))
             .w_full()
@@ -1062,6 +1222,14 @@ impl Explorer {
             .child(div().flex_1().min_w_0().truncate().text_color(fg).child(e.name.clone()))
             .when(e.is_symlink, |d| d.child(div().flex_none().text_color(if selected { on_acc } else { theme::faint() }).child("→")))
             .when(col != Col::Grand, |d| d.child(div().flex_none().text_color(size_fg).child(size)))
+            .on_drag(dragged, move |_, _, _, cx: &mut App| {
+                let label = drag_label.clone();
+                cx.new(|_| DragPreview { label, bg: acc, fg: on_acc })
+            });
+        match folder {
+            Some(dir) => self.drop_zone(row, DropTarget::Dir(dir), true, cx).into_any_element(),
+            None => row.into_any_element(),
+        }
     }
 
     fn column(&self, col: Col, width: Option<f32>, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1081,7 +1249,8 @@ impl Explorer {
             Col::Preview if n == 0 => Some("empty".into()),
             _ => None,
         };
-        div()
+        let col_dir = self.column_dir(col);
+        let el = div()
             .id(SharedString::from(format!("col-{}", col_id(col))))
             .h_full()
             .pt(px(8.))
@@ -1102,13 +1271,17 @@ impl Explorer {
                         col_id(col),
                         n,
                         cx.processor(move |this, range: std::ops::Range<usize>, _, cx| {
-                            range.map(|ix| this.row(col, ix, cx).into_any_element()).collect::<Vec<_>>()
+                            range.map(|ix| this.row(col, ix, cx)).collect::<Vec<_>>()
                         }),
                     )
                     .track_scroll(scroll)
                     .flex_1(),
                 )
-            })
+            });
+        match col_dir {
+            Some(dir) => self.drop_zone(el, DropTarget::Dir(dir), false, cx),
+            None => el,
+        }
     }
 
     fn preview_pane(&self, cx: &mut Context<Self>) -> impl IntoElement {
@@ -1214,7 +1387,7 @@ impl Explorer {
             .border_color(theme::line())
             .children(self.tabs.iter().enumerate().map(|(i, t)| {
                 let active = i == self.active;
-                div()
+                let tab = div()
                     .id(("tab", i))
                     .h_full()
                     .px(px(16.))
@@ -1234,7 +1407,8 @@ impl Explorer {
                     })
                     .on_click(cx.listener(move |this, _, _, cx| this.switch_tab(i, cx)))
                     .child(div().text_color(if active { theme::txt2() } else { theme::faint() }).child((i + 1).to_string()))
-                    .child(if t.keys { "Keys".to_string() } else { tab_label(&t.cwd) })
+                    .child(if t.keys { "Keys".to_string() } else { tab_label(&t.cwd) });
+                if t.keys { tab } else { self.drop_zone(tab, DropTarget::Dir(t.cwd.clone()), true, cx) }
             }))
             .child(
                 div()
@@ -1320,6 +1494,8 @@ impl Explorer {
                 InputKind::SaveName => "SAVE AS",
             },
             None if self.confirm.is_some() => "CONFIRM",
+            None if self.transfer.as_ref().is_some_and(|t| t.copy) => "COPYING",
+            None if self.transfer.is_some() => "MOVING",
             None if self.on_keys_tab() => "KEYS",
             None if self.pending_g => "GOTO",
             None if self.pick.as_ref().is_some_and(|p| p.save.is_some()) => "SAVE",
@@ -1389,16 +1565,19 @@ impl Explorer {
                     })
                     .child(div().px(px(12.)).text_color(theme::dim()).child(pos))
                     .when(!self.filter.is_empty(), |d| d.child(div().px(px(4.)).text_color(acc).child(format!("/{}", self.filter))))
-                    .child(
-                        div()
-                            .flex_1()
-                            .min_w_0()
-                            .px(px(12.))
-                            .truncate()
-                            .when_some(self.message.as_ref(), |d, (m, err)| {
-                                d.text_color(if *err { theme::danger() } else { theme::txt2() }).child(m.clone())
-                            }),
-                    ),
+                    .map(|d| match &self.transfer {
+                        Some(t) => d.child(self.transfer_view(t)),
+                        None => d.child(
+                            div()
+                                .flex_1()
+                                .min_w_0()
+                                .px(px(12.))
+                                .truncate()
+                                .when_some(self.message.as_ref(), |d, (m, err)| {
+                                    d.text_color(if *err { theme::danger() } else { theme::txt2() }).child(m.clone())
+                                }),
+                        ),
+                    }),
             })
             .child(
                 div()
@@ -1425,6 +1604,58 @@ impl Explorer {
                             .child("? keys"),
                     ),
             )
+    }
+
+    /// "3/12 · photo.jpg  [=====     ]  1.2G / 3.4G · 85M/s · 26s left · esc cancel"
+    fn transfer_view(&self, t: &Transfer) -> impl IntoElement {
+        let (acc, _) = self.accent.colors();
+        let p = &t.progress;
+        let (done, total) = (p.done.load(Ordering::Relaxed), p.total.load(Ordering::Relaxed));
+        let items = p.items.load(Ordering::Relaxed) as usize;
+        let frac = if total > 0 { done as f32 / total as f32 } else { items as f32 / t.count.max(1) as f32 }.clamp(0., 1.);
+        let current = p.current.lock().map(|c| c.clone()).unwrap_or_default();
+        let secs = t.started.elapsed().as_secs_f64();
+        let mut stats = vec![];
+        if total > 0 {
+            stats.push(format!("{} / {}", fs::short_size(done), fs::short_size(total)));
+            if secs > 0.6 && done > 0 {
+                let rate = done as f64 / secs;
+                stats.push(format!("{}/s", fs::short_size(rate as u64)));
+                let left = ((total - done.min(total)) as f64 / rate).ceil() as u64;
+                stats.push(if left >= 60 { format!("{}m {}s left", left / 60, left % 60) } else { format!("{left}s left") });
+            }
+        }
+        if p.cancel.load(Ordering::Relaxed) {
+            stats.push("cancelling…".into());
+        } else {
+            stats.push("esc cancel".into());
+        }
+        let label = format!(
+            "{}/{}{}",
+            (items + 1).min(t.count),
+            t.count,
+            if current.is_empty() { String::new() } else { format!(" · {current}") }
+        );
+        const BAR: f32 = 180.;
+        div()
+            .flex_1()
+            .min_w_0()
+            .px(px(12.))
+            .flex()
+            .items_center()
+            .gap(px(12.))
+            .child(div().flex_1().min_w_0().truncate().text_color(theme::txt2()).child(label))
+            .child(
+                div()
+                    .flex_none()
+                    .w(px(BAR))
+                    .h(px(6.))
+                    .rounded(px(3.))
+                    .bg(theme::line())
+                    .child(div().h_full().rounded(px(3.)).bg(acc).w(px(BAR * frac))),
+            )
+            // Fixed width so the bar stays put as speed and time left appear.
+            .child(div().flex_none().w(px(330.)).truncate().text_color(theme::dim()).child(stats.join(" · ")))
     }
 
     fn which_key(&self) -> Option<impl IntoElement> {
@@ -2296,6 +2527,12 @@ impl Explorer {
                         .child(pin_label(p)),
                 )
         });
+        let pins: Vec<_> = pins.collect();
+        let pins: Vec<_> = pins
+            .into_iter()
+            .zip(self.pins.iter())
+            .map(|(el, p)| self.drop_zone(el, DropTarget::Dir(p.clone()), true, cx))
+            .collect();
 
         let trash = fs::trash_dir();
         let trash_active = cwd == trash;
@@ -2309,6 +2546,7 @@ impl Explorer {
                 this.cd(t, None, cx);
             }))
             .child(div().flex_1().text_color(fg(np, theme::danger())).child("Trash"));
+        let trash_row = self.drop_zone(trash_row, DropTarget::Trash, true, cx);
 
         let drives = self.drives.iter().enumerate().map(|(i, d)| {
             let active = d.mount.as_deref() == Some(cwd.as_path());
@@ -2360,6 +2598,15 @@ impl Explorer {
                 })
         });
 
+        let drives: Vec<_> = drives.collect();
+        let drives: Vec<_> = drives
+            .into_iter()
+            .zip(self.drives.iter())
+            .map(|(el, d)| match &d.mount {
+                Some(m) => self.drop_zone(el, DropTarget::Dir(m.clone()), true, cx).into_any_element(),
+                None => el.into_any_element(),
+            })
+            .collect();
         div()
             .id("sidebar")
             .w(px(SIDEBAR_W))
@@ -2603,6 +2850,10 @@ const GUIDE: &[(&str, &[(&str, &str)])] = &[
             ("n", "new folder"),
             ("x  del", "delete (to trash)"),
             ("X  ⇧del", "delete permanently"),
+            ("drag", "onto a folder, pin, tab or trash"),
+            ("", "same drive moves, other copies"),
+            ("^ / ⇧", "while dropping: copy / move"),
+            ("esc", "cancel a running copy"),
         ],
     ),
     (

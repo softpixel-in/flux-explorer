@@ -36,6 +36,8 @@
 - **Previews.** Images with dimensions, text and code with line numbers, folder contents, and file details (size, date, permissions, owner, type).
 - **Keyboard first.** `h j k l`, `gg` / `G`, half-page jumps with `Ctrl+d` / `Ctrl+u`, `g` jumps to common folders, `/` filters as you type. Every key is listed in the built-in Keys tab (`?`).
 - **Actions menu.** Press `i` or right-click: open in terminal, extract, compress to `.zip` / `.tar.gz`, copy, move, share, rename, copy path, pin, delete to trash or permanently.
+- **Drag and drop.** Drag files (or everything marked) onto a folder, a Quick Access pin, a drive, a tab or the trash, or drop files in from other apps. Like other file managers, the same drive moves and another drive copies; hold `Ctrl` to copy or `Shift` to move.
+- **Progress you can cancel.** Copies and moves run in the background with a progress bar, speed and time left in the status bar; `Esc` cancels without leaving half-written files.
 - **Quick Access and drives.** Pin folders to the sidebar, reorder them from the keyboard, and see drives appear and mount as soon as they are plugged in, with one-key eject.
 - **Themes.** Twelve palettes, including two light ones, with live preview and per-theme file colours. Accent colours and a light or dark app icon to match.
 - **Tabs.** Up to nine tabs, switched with `1`-`9` or `Tab`.

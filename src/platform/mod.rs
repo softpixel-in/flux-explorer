@@ -2,7 +2,7 @@
 //! Flux calls these functions and stays the same everywhere.
 //!
 //! Each OS module provides the same set of items:
-//!   disk_usage, owner_name, mode, is_hidden, symlink, is_cross_device,
+//!   disk_usage, owner_name, mode, is_hidden, symlink, is_cross_device, same_device,
 //!   command, TAR, open_terminal, user_dirs, config_dir, root,
 //!   trash_dir, TRASH_BROWSABLE, open_trash, forget_trashed, empty_trash,
 //!   drive_signature, drives, mount, unmount, eject, share_to_clipboard

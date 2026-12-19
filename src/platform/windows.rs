@@ -68,6 +68,12 @@ pub fn symlink(target: &Path, dst: &Path) -> io::Result<()> {
     if target.is_dir() { std::os::windows::fs::symlink_dir(target, dst) } else { std::os::windows::fs::symlink_file(target, dst) }
 }
 
+/// Same drive (letter or share), so a move is a rename.
+pub fn same_device(a: &Path, b: &Path) -> bool {
+    let root = |p: &Path| p.components().next().map(|c| c.as_os_str().to_ascii_lowercase());
+    root(a).is_some() && root(a) == root(b)
+}
+
 pub fn is_cross_device(e: &io::Error) -> bool {
     e.raw_os_error() == Some(ERROR_NOT_SAME_DEVICE)
 }

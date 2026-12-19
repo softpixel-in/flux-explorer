@@ -40,6 +40,14 @@ pub fn symlink(target: &Path, dst: &Path) -> io::Result<()> {
 }
 
 /// rename() across filesystems: fall back to copy + delete.
+/// Same filesystem, so a move is a rename (drag and drop moves there, copies elsewhere).
+pub fn same_device(a: &Path, b: &Path) -> bool {
+    match (fs::metadata(a), fs::metadata(b)) {
+        (Ok(x), Ok(y)) => x.dev() == y.dev(),
+        _ => false,
+    }
+}
+
 pub fn is_cross_device(e: &io::Error) -> bool {
     e.raw_os_error() == Some(libc::EXDEV)
 }
