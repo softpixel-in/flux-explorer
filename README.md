@@ -85,7 +85,19 @@ Included: Matte Black, Tokyo Night, Catppuccin, Gruvbox, Everforest, Kanagawa, N
 
 ## Install
 
-Download a build for your system from the latest successful [build run](https://github.com/softpixel-in/flux-explorer/actions/workflows/build.yml) (Artifacts), or build from source:
+Download the package for your system from the [latest release](https://github.com/softpixel-in/flux-explorer/releases/latest).
+
+| System | Download | Install |
+|---|---|---|
+| Linux x86_64 | `flux-<version>-linux-x86_64.tar.gz` | Extract, then run `./install.sh` (installs to `~/.local`, no sudo; `--system` for `/usr/local`, `--file-picker` to register the file picker, `--uninstall` to remove) |
+| Windows 10 / 11 | `Flux-<version>-windows-x64-setup.exe` | Run the installer. Per-user by default; optional desktop shortcut and "Open in Flux" folder menu. A portable `.zip` is also provided. |
+| macOS 11+ | `Flux-<version>-macos-universal.dmg` | Open it and drag Flux to Applications. Runs natively on Apple Silicon and Intel. |
+
+The macOS app is not notarized yet. On first launch macOS will refuse to open it: open System Settings, Privacy & Security, and click **Open Anyway** (or run `xattr -dr com.apple.quarantine /Applications/Flux.app`). On Windows, SmartScreen may ask once: **More info**, then **Run anyway**.
+
+Development builds of every commit are attached to each [build run](https://github.com/softpixel-in/flux-explorer/actions/workflows/build.yml) under Artifacts.
+
+### Build from source
 
 ```sh
 git clone https://github.com/softpixel-in/flux-explorer.git
@@ -93,6 +105,8 @@ cd flux-explorer
 cargo build --release
 ./target/release/flux            # or: flux ~/Downloads
 ```
+
+Packaging scripts live in [`packaging/`](packaging).
 
 <details>
 <summary>Linux build and runtime dependencies</summary>
@@ -206,6 +220,7 @@ src/
   textfield.rs   single-line text editing
   icon.rs        light / dark app icon switching
 assets/icon/     app icons for every platform (generated)
+packaging/       Linux installer, macOS app bundle, Windows installer
 scripts/         make_icons.py
 ```
 
