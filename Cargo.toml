@@ -4,7 +4,11 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT"
 description = "Keyboard-first Miller-column file explorer"
-repository = "https://github.com/Najeer-k11/flux-explorer"
+repository = "https://github.com/softpixel-in/flux-explorer"
+homepage = "https://github.com/softpixel-in/flux-explorer"
+readme = "README.md"
+keywords = ["file-manager", "file-explorer", "miller-columns", "gpui", "vim"]
+categories = ["filesystem", "gui"]
 
 [dependencies]
 gpui = "0.2.2"
