@@ -577,15 +577,56 @@ fn globs_for_mime(mime: &str) -> Vec<String> {
         return vec!["*".into()];
     }
     let prefix = mime.strip_suffix("/*").map(|p| format!("{p}/"));
-    mime_db()
+    let matches = |m: &str| match &prefix {
+        Some(p) => m.starts_with(p.as_str()),
+        None => m == mime,
+    };
+    let from_db: Vec<String> = mime_db().iter().filter(|(m, _)| matches(m)).map(|(_, g)| g.clone()).collect();
+    if !from_db.is_empty() {
+        return from_db;
+    }
+    // No (or a partial) shared-mime-info database, e.g. Windows / macOS: built-in table.
+    BUILTIN_MIME
         .iter()
-        .filter(|(m, _)| match &prefix {
-            Some(p) => m.starts_with(p.as_str()),
-            None => *m == mime,
-        })
-        .map(|(_, g)| g.clone())
+        .filter(|(m, _)| matches(m))
+        .flat_map(|(_, exts)| exts.split(' ').map(|e| format!("*.{e}")))
         .collect()
 }
+
+/// Common types, for systems without the shared MIME database.
+const BUILTIN_MIME: &[(&str, &str)] = &[
+    ("image/png", "png"),
+    ("image/jpeg", "jpg jpeg jpe jfif"),
+    ("image/gif", "gif"),
+    ("image/webp", "webp"),
+    ("image/bmp", "bmp"),
+    ("image/svg+xml", "svg svgz"),
+    ("image/tiff", "tif tiff"),
+    ("image/heic", "heic heif"),
+    ("image/avif", "avif"),
+    ("image/x-icon", "ico"),
+    ("video/mp4", "mp4 m4v"),
+    ("video/x-matroska", "mkv"),
+    ("video/webm", "webm"),
+    ("video/quicktime", "mov"),
+    ("video/x-msvideo", "avi"),
+    ("audio/mpeg", "mp3"),
+    ("audio/flac", "flac"),
+    ("audio/ogg", "ogg oga opus"),
+    ("audio/wav", "wav"),
+    ("audio/aac", "aac m4a"),
+    ("application/pdf", "pdf"),
+    ("application/zip", "zip"),
+    ("application/json", "json"),
+    ("application/msword", "doc"),
+    ("application/vnd.openxmlformats-officedocument.wordprocessingml.document", "docx"),
+    ("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx"),
+    ("application/vnd.openxmlformats-officedocument.presentationml.presentation", "pptx"),
+    ("text/plain", "txt text log"),
+    ("text/markdown", "md markdown"),
+    ("text/html", "html htm"),
+    ("text/csv", "csv"),
+];
 
 /// Shell-style glob: `*`, `?`, `[abc]`, `[a-z]`, `[!x]`.
 pub fn glob_match(p: &[u8], s: &[u8]) -> bool {
@@ -676,6 +717,12 @@ mod tests {
         assert!(glob_match(b"read?e", b"readme"));
         assert!(glob_match(b"*", b"anything"));
         assert!(!glob_match(b"[!a]*", b"apple"));
+    }
+
+    #[test]
+    fn builtin_mime_table() {
+        let images: Vec<String> = BUILTIN_MIME.iter().filter(|(m, _)| m.starts_with("image/")).map(|(_, e)| e.to_string()).collect();
+        assert!(images.iter().any(|e| e.contains("jpg")) && images.iter().any(|e| e.contains("webp")));
     }
 
     #[test]
