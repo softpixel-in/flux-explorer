@@ -110,6 +110,34 @@ jobs:
           lipo -info target/flux-universal
           packaging/macos/package.sh "${{ steps.version.outputs.version }}" target/flux-universal
 
+      # Launch the packaged app the way a user would (from the DMG, quarantined like a
+      # download) and keep a screenshot, so launch problems show up in CI.
+      - name: Smoke test (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          set -x
+          mkdir -p smoke
+          hdiutil attach dist/*.dmg -nobrowse -mountpoint /tmp/fluxdmg
+          cp -R /tmp/fluxdmg/Flux.app /tmp/Flux.app
+          hdiutil detach /tmp/fluxdmg
+          codesign -dvv /tmp/Flux.app 2>&1 | tee smoke/codesign.txt
+          spctl --assess --type execute -vv /tmp/Flux.app 2>&1 | tee smoke/gatekeeper.txt || true
+          /tmp/Flux.app/Contents/MacOS/flux > smoke/stdout.txt 2> smoke/stderr.txt &
+          pid=$!
+          sleep 12
+          screencapture -x smoke/screen.png || true
+          if kill -0 $pid 2>/dev/null; then echo "running after 12s" | tee smoke/result.txt; kill $pid
+          else wait $pid; echo "exited early with $?" | tee smoke/result.txt; fi
+          cat smoke/stderr.txt
+          ls ~/Library/Logs/DiagnosticReports/ 2>/dev/null | grep -i flux && cp ~/Library/Logs/DiagnosticReports/*flux* smoke/ || true
+          grep -q "running after" smoke/result.txt
+
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'macOS'
+        with:
+          name: smoke-macos
+          path: smoke/
+
       - uses: actions/upload-artifact@v4
         with:
           name: flux-${{ matrix.name }}
