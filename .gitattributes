@@ -1,0 +1,5 @@
+design/** linguist-documentation
+docs/** linguist-documentation
+*.png binary
+*.ico binary
+*.icns binary
