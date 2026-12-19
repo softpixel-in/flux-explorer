@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <!-- Flux (Linux): flat tile, folder split into Miller columns fading into the accent. -->
+  <rect x="8" y="8" width="496" height="496" rx="116" fill="#1c1c1c"/>
+  <rect x="9.5" y="9.5" width="493" height="493" rx="114.5" fill="none" stroke="#3a3a3a" stroke-width="3"/>
+  <path d="M104 176a24 24 0 0 1 24-24h82l30 30h144a24 24 0 0 1 24 24v6H104z" fill="#8a8780"/>
+  <rect x="104" y="208" width="96" height="164" rx="14" fill="#6e6c67"/>
+  <rect x="208" y="208" width="96" height="164" rx="14" fill="#b9b6ae"/>
+  <rect x="312" y="208" width="96" height="164" rx="14" fill="#ff5a1f"/>
+</svg>

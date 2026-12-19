@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flux — UI style directions</title>
+<style>
+  :root { --w: 1240px; --h: 760px; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Inter", "Geist", "SF Pro Text", system-ui, sans-serif; background: #0b0b0e; color: #ddd; padding: 28px; }
+  header.top { max-width: var(--w); margin: 0 auto 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+  header.top h1 { font-size: 18px; font-weight: 600; letter-spacing: -.01em; color: #fff; }
+  header.top h1 span { color: #777; font-weight: 400; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tabs button { font: inherit; font-size: 13px; padding: 7px 14px; border-radius: 999px; border: 1px solid #2a2a31; background: #15151a; color: #aaa; cursor: pointer; }
+  .tabs button.on { background: #fff; color: #000; border-color: #fff; }
+  .note { max-width: var(--w); margin: 0 auto 14px; font-size: 13px; color: #8a8a94; line-height: 1.5; }
+  .note b { color: #ddd; font-weight: 500; }
+  .stage { width: var(--w); height: var(--h); margin: 0 auto; position: relative; border-radius: 14px; overflow: hidden; }
+  .style { display: none; width: 100%; height: 100%; }
+  .style.on { display: flex; }
+  .ico { width: 16px; height: 16px; flex: none; border-radius: 4px; display: inline-block; }
+  .row { display: flex; align-items: center; }
+  kbd { font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 11px; padding: 1px 6px; border-radius: 5px; }
+
+  /* =========== 1. OBSIDIAN — Zed-like minimal dark =========== */
+  .s1 { background: #111113; color: #c9c9cf; font-size: 13px; flex-direction: column; border: 1px solid #222226; }
+  .s1 .bar { height: 42px; display: flex; align-items: center; padding: 0 14px; gap: 10px; border-bottom: 1px solid #1f1f23; }
+  .s1 .dots i { width: 11px; height: 11px; border-radius: 50%; background: #2b2b30; display: inline-block; margin-right: 6px; }
+  .s1 .crumbs { display: flex; gap: 6px; color: #6d6d76; }
+  .s1 .crumbs b { color: #ededf0; font-weight: 500; }
+  .s1 .search { margin-left: auto; width: 280px; height: 28px; border-radius: 7px; background: #18181b; border: 1px solid #26262b; display: flex; align-items: center; padding: 0 10px; color: #5c5c66; gap: 8px; }
+  .s1 .search kbd { margin-left: auto; background: #222226; color: #8b8b94; }
+  .s1 .body { flex: 1; display: flex; min-height: 0; }
+  .s1 aside { width: 210px; border-right: 1px solid #1f1f23; padding: 14px 10px; }
+  .s1 aside h6 { font-size: 10.5px; text-transform: uppercase; letter-spacing: .08em; color: #55555e; margin: 14px 8px 6px; font-weight: 500; }
+  .s1 aside div { padding: 6px 8px; border-radius: 6px; display: flex; gap: 9px; align-items: center; color: #9d9da6; }
+  .s1 aside div.on { background: #1c1c20; color: #f2f2f5; }
+  .s1 aside .ico { background: #2e2e34; }
+  .s1 aside .tag { width: 8px; height: 8px; border-radius: 50%; }
+  .s1 main { flex: 1; display: flex; flex-direction: column; }
+  .s1 .th, .s1 .tr { display: grid; grid-template-columns: 1fr 120px 110px 150px; padding: 0 18px; align-items: center; }
+  .s1 .th { height: 34px; font-size: 11.5px; color: #5c5c66; border-bottom: 1px solid #1a1a1e; }
+  .s1 .tr { height: 34px; color: #b9b9c1; }
+  .s1 .tr .n { display: flex; gap: 10px; align-items: center; color: #e4e4e8; }
+  .s1 .tr.sel { background: #1a2333; box-shadow: inset 2px 0 0 #4c8dff; }
+  .s1 .tr .m { color: #66666f; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; }
+  .s1 .palette { position: absolute; left: 50%; top: 120px; transform: translateX(-50%); width: 560px; background: #17171a; border: 1px solid #2c2c32; border-radius: 12px; box-shadow: 0 30px 80px rgba(0,0,0,.6); overflow: hidden; }
+  .s1 .palette .in { padding: 14px 16px; border-bottom: 1px solid #25252a; color: #f1f1f4; font-size: 14px; }
+  .s1 .palette .in span { color: #4c8dff; }
+  .s1 .palette .it { padding: 9px 16px; display: flex; gap: 10px; color: #a6a6ae; align-items: center; }
+  .s1 .palette .it.on { background: #1f2635; color: #fff; }
+  .s1 .palette .it kbd { margin-left: auto; background: #26262b; color: #888; }
+  .s1 .status { height: 26px; border-top: 1px solid #1f1f23; display: flex; align-items: center; padding: 0 14px; gap: 18px; font-size: 11.5px; color: #5d5d66; }
+
+  /* =========== 2. AURORA — Hyprland glass =========== */
+  .s2 { background: radial-gradient(1200px 600px at 10% 0%, #5b3df5 0%, transparent 60%), radial-gradient(900px 600px at 100% 100%, #ff4d8d 0%, transparent 55%), radial-gradient(700px 500px at 70% 20%, #00c2ff 0%, transparent 55%), #120f24; padding: 22px; gap: 14px; color: #fff; font-size: 13px; }
+  .s2 .glass { background: rgba(255,255,255,.08); backdrop-filter: blur(28px) saturate(160%); border: 1px solid rgba(255,255,255,.16); border-radius: 20px; box-shadow: inset 0 1px 0 rgba(255,255,255,.12), 0 20px 50px rgba(0,0,0,.25); }
+  .s2 aside { width: 230px; padding: 18px 12px; display: flex; flex-direction: column; gap: 3px; }
+  .s2 aside .me { display: flex; gap: 10px; align-items: center; padding: 4px 8px 18px; }
+  .s2 aside .me i { width: 34px; height: 34px; border-radius: 11px; background: linear-gradient(135deg,#fff,#b9a8ff); display: block; }
+  .s2 aside .me b { font-weight: 600; font-size: 14px; }
+  .s2 aside .me small { display: block; opacity: .6; font-size: 11px; }
+  .s2 aside div.l { padding: 9px 12px; border-radius: 12px; display: flex; gap: 10px; align-items: center; opacity: .78; }
+  .s2 aside div.l.on { background: rgba(255,255,255,.16); opacity: 1; }
+  .s2 aside .ico { background: rgba(255,255,255,.5); border-radius: 5px; }
+  .s2 aside .disk { margin-top: auto; padding: 14px; border-radius: 14px; background: rgba(0,0,0,.18); }
+  .s2 aside .disk .b { height: 6px; border-radius: 6px; background: rgba(255,255,255,.15); margin: 8px 0 6px; overflow: hidden; }
+  .s2 aside .disk .b i { display: block; height: 100%; width: 64%; background: linear-gradient(90deg,#7cf,#c8f); }
+  .s2 aside .disk small { opacity: .6; font-size: 11px; }
+  .s2 main { flex: 1; display: flex; flex-direction: column; padding: 18px 22px; }
+  .s2 .head { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .s2 .head h2 { font-size: 26px; font-weight: 650; letter-spacing: -.02em; }
+  .s2 .head .pill { margin-left: auto; display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: rgba(0,0,0,.2); }
+  .s2 .head .pill span { padding: 5px 12px; border-radius: 9px; font-size: 12px; opacity: .7; }
+  .s2 .head .pill span.on { background: rgba(255,255,255,.2); opacity: 1; }
+  .s2 .head .q { width: 240px; padding: 9px 14px; border-radius: 12px; background: rgba(0,0,0,.2); opacity: .7; }
+  .s2 .chips { display: flex; gap: 8px; margin-bottom: 18px; }
+  .s2 .chips span { padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.1); font-size: 12px; }
+  .s2 .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+  .s2 .card { border-radius: 16px; padding: 10px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); }
+  .s2 .card.sel { background: rgba(255,255,255,.2); border-color: rgba(255,255,255,.45); }
+  .s2 .card .th { height: 96px; border-radius: 11px; margin-bottom: 10px; }
+  .s2 .card b { font-weight: 500; font-size: 12.5px; display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .s2 .card small { opacity: .55; font-size: 11px; }
+  .s2 .dock { position: absolute; bottom: 36px; left: 50%; transform: translateX(-50%); padding: 8px 10px; display: flex; gap: 6px; border-radius: 18px; }
+  .s2 .dock span { padding: 8px 14px; border-radius: 12px; font-size: 12px; background: rgba(255,255,255,.08); }
+  .s2 .dock span.p { background: #fff; color: #2a1a6e; font-weight: 600; }
+
+  /* =========== 3. COLUMNS — Miller columns + preview (keyboard first) =========== */
+  .s3 { background: #1d2021; color: #d5c4a1; font-family: "JetBrains Mono", "Iosevka", ui-monospace, monospace; font-size: 12.5px; flex-direction: column; }
+  .s3 .tabsbar { height: 36px; display: flex; align-items: stretch; background: #161819; padding-left: 8px; }
+  .s3 .tabsbar span { padding: 0 16px; display: flex; align-items: center; color: #7c6f64; gap: 8px; }
+  .s3 .tabsbar span.on { background: #1d2021; color: #fbf1c7; border-top: 2px solid #fabd2f; }
+  .s3 .path { height: 34px; display: flex; align-items: center; padding: 0 14px; color: #928374; gap: 4px; border-bottom: 1px solid #2a2d2e; }
+  .s3 .path b { color: #83a598; font-weight: 400; }
+  .s3 .path em { font-style: normal; color: #fbf1c7; }
+  .s3 .cols { flex: 1; display: grid; grid-template-columns: 200px 250px 260px 1fr; min-height: 0; }
+  .s3 .col { border-right: 1px solid #2a2d2e; padding: 6px 0; overflow: hidden; }
+  .s3 .col div { padding: 4px 12px; display: flex; gap: 8px; white-space: nowrap; }
+  .s3 .col div .g { color: #7c6f64; margin-left: auto; }
+  .s3 .col .d { color: #83a598; }
+  .s3 .col .f { color: #ebdbb2; }
+  .s3 .col .x { color: #b8bb26; }
+  .s3 .col .p { color: #d3869b; }
+  .s3 .col .on { background: #3c3836; }
+  .s3 .col .cur { background: #fabd2f; color: #1d2021; }
+  .s3 .col .cur .g { color: #1d2021; }
+  .s3 .col .mk { color: #fe8019; }
+  .s3 .prev { padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+  .s3 .prev .img { height: 220px; border-radius: 6px; background: linear-gradient(160deg,#d65d0e 0%, #fabd2f 35%, #458588 70%, #076678 100%); position: relative; }
+  .s3 .prev .img::after { content: ""; position: absolute; inset: 55% 0 0 0; background: linear-gradient(180deg,transparent, #1d2021aa); }
+  .s3 .meta { display: grid; grid-template-columns: 90px 1fr; gap: 5px 10px; color: #a89984; }
+  .s3 .meta span:nth-child(odd) { color: #7c6f64; }
+  .s3 .bottom { height: 28px; background: #282828; display: flex; align-items: center; font-size: 11.5px; }
+  .s3 .bottom .mode { background: #b8bb26; color: #1d2021; padding: 0 12px; height: 100%; display: flex; align-items: center; font-weight: 700; }
+  .s3 .bottom span { padding: 0 12px; color: #a89984; }
+  .s3 .bottom .r { margin-left: auto; }
+  .s3 .which { position: absolute; right: 18px; bottom: 44px; background: #282828; border: 1px solid #504945; border-radius: 6px; padding: 10px 14px; display: grid; grid-template-columns: auto auto auto auto; gap: 5px 14px; font-size: 11.5px; box-shadow: 0 10px 30px rgba(0,0,0,.5); }
+  .s3 .which b { color: #fabd2f; font-weight: 400; }
+
+  /* =========== 4. PAPER — soft light, Libadwaita-ish, rounded =========== */
+  .s4 { background: #f6f5f4; color: #2e3436; font-size: 13.5px; }
+  .s4 aside { width: 240px; background: #ebeae8; padding: 14px 10px; display: flex; flex-direction: column; gap: 2px; }
+  .s4 aside .wc { display: flex; gap: 8px; padding: 6px 8px 16px; }
+  .s4 aside .wc i { width: 12px; height: 12px; border-radius: 50%; display: block; background: #d0cfcc; }
+  .s4 aside div.l { padding: 9px 12px; border-radius: 10px; display: flex; gap: 12px; align-items: center; color: #3d3d3d; }
+  .s4 aside div.l.on { background: #dcdad6; font-weight: 600; }
+  .s4 aside .ico { border-radius: 5px; background: #8a8a8a; opacity: .55; }
+  .s4 aside hr { border: 0; height: 1px; background: #d8d6d2; margin: 10px 8px; }
+  .s4 main { flex: 1; display: flex; flex-direction: column; }
+  .s4 .hb { height: 56px; display: flex; align-items: center; padding: 0 16px; gap: 8px; }
+  .s4 .hb .btn { width: 34px; height: 34px; border-radius: 9px; background: #e7e5e2; }
+  .s4 .hb .loc { flex: 1; max-width: 520px; margin: 0 auto; height: 36px; border-radius: 10px; background: #e7e5e2; display: flex; align-items: center; padding: 0 6px; gap: 2px; }
+  .s4 .hb .loc span { padding: 5px 10px; border-radius: 7px; color: #666; }
+  .s4 .hb .loc span.on { background: #fff; color: #222; font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .s4 .content { flex: 1; padding: 8px 28px; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 14px; align-content: start; }
+  .s4 .it { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 10px; border-radius: 14px; text-align: center; }
+  .s4 .it.sel { background: #dbe8fb; }
+  .s4 .it.sel b { background: #3584e4; color: #fff; border-radius: 6px; padding: 1px 6px; }
+  .s4 .folder { width: 84px; height: 66px; border-radius: 10px; background: linear-gradient(180deg,#63a4f6,#3584e4); position: relative; }
+  .s4 .folder::before { content: ""; position: absolute; top: -7px; left: 0; width: 36px; height: 14px; border-radius: 6px 6px 0 0; background: #4a8fe8; }
+  .s4 .doc { width: 64px; height: 80px; border-radius: 8px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.12); position: relative; }
+  .s4 .doc::after { content: attr(data-x); position: absolute; bottom: 8px; left: 8px; font-size: 9px; font-weight: 700; padding: 2px 5px; border-radius: 4px; color: #fff; }
+  .s4 .photo { width: 92px; height: 70px; border-radius: 9px; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
+  .s4 .it b { font-weight: 500; font-size: 12.5px; }
+  .s4 .it small { color: #888; font-size: 11px; }
+  .s4 .toast { position: absolute; bottom: 24px; left: calc(50% + 120px); transform: translateX(-50%); background: #303030; color: #fff; padding: 11px 16px 11px 18px; border-radius: 12px; display: flex; gap: 18px; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+  .s4 .toast u { text-decoration: none; color: #99c1f1; font-weight: 600; }
+  .s4 .prog { width: 120px; height: 5px; border-radius: 5px; background: #555; overflow: hidden; }
+  .s4 .prog i { display: block; height: 100%; width: 58%; background: #99c1f1; }
+
+  /* =========== 5. COMMANDER — modern dual pane =========== */
+  .s5 { background: #0d1117; color: #c9d1d9; font-size: 12.5px; flex-direction: column; }
+  .s5 .tool { height: 44px; display: flex; align-items: center; gap: 8px; padding: 0 12px; border-bottom: 1px solid #21262d; background: #0b0f14; }
+  .s5 .tool span { padding: 6px 11px; border-radius: 6px; background: #161b22; border: 1px solid #21262d; color: #8b949e; font-size: 12px; }
+  .s5 .tool span.a { background: #1f6feb22; border-color: #1f6feb66; color: #79c0ff; }
+  .s5 .panes { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1px; background: #21262d; min-height: 0; }
+  .s5 .pane { background: #0d1117; display: flex; flex-direction: column; }
+  .s5 .pane .ph { height: 36px; display: flex; align-items: center; padding: 0 14px; gap: 8px; color: #8b949e; border-bottom: 1px solid #21262d; }
+  .s5 .pane.act .ph { box-shadow: inset 0 2px 0 #3fb950; color: #e6edf3; }
+  .s5 .pane .ph .dv { margin-left: auto; font-size: 11px; color: #6e7681; }
+  .s5 .r { display: grid; grid-template-columns: 22px 1fr 90px 120px; padding: 0 14px; height: 28px; align-items: center; }
+  .s5 .r.h { color: #6e7681; font-size: 11px; border-bottom: 1px solid #161b22; }
+  .s5 .r .s { color: #8b949e; text-align: right; font-family: ui-monospace, monospace; font-size: 11.5px; padding-right: 14px; }
+  .s5 .r .t { color: #6e7681; font-family: ui-monospace, monospace; font-size: 11.5px; }
+  .s5 .r .ico { width: 12px; height: 12px; border-radius: 3px; }
+  .s5 .r.cur { background: #1f6feb33; }
+  .s5 .r.mk { color: #f0883e; }
+  .s5 .r.mk .ico { outline: 2px solid #f0883e; }
+  .s5 .xfer { margin: 10px 14px; padding: 12px; border-radius: 8px; background: #161b22; border: 1px solid #21262d; }
+  .s5 .xfer .bar { height: 6px; background: #21262d; border-radius: 6px; margin: 8px 0; overflow: hidden; }
+  .s5 .xfer .bar i { display: block; height: 100%; width: 41%; background: linear-gradient(90deg,#238636,#3fb950); }
+  .s5 .xfer small { color: #6e7681; }
+  .s5 .term { height: 108px; background: #010409; border-top: 1px solid #21262d; padding: 10px 14px; font-family: ui-monospace, monospace; font-size: 12px; color: #8b949e; line-height: 1.6; }
+  .s5 .term b { color: #3fb950; font-weight: 400; }
+  .s5 .fk { height: 28px; display: flex; background: #0b0f14; border-top: 1px solid #21262d; }
+  .s5 .fk span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; color: #8b949e; font-size: 11.5px; border-right: 1px solid #161b22; }
+  .s5 .fk kbd { background: #21262d; color: #c9d1d9; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Flux <span>/ UI style directions</span></h1>
+  <div class="tabs" id="tabs"></div>
+</header>
+<p class="note" id="note"></p>
+
+<div class="stage">
+
+<!-- 1 OBSIDIAN -->
+<section class="style s1" data-name="1 · Obsidian" data-note="<b>Obsidian</b>: dark, flat and dense, like the Zed editor or Linear. A command palette (Ctrl+K) does everything; mouse still works. Hairline borders, one accent colour. A natural fit for <b>GPUI</b>.">
+  <div class="bar">
+    <span class="dots"><i></i><i></i><i></i></span>
+    <div class="crumbs">~ <span>/</span> Documents <span>/</span> <b>projects</b></div>
+    <div class="search">⌕ Search everything <kbd>Ctrl K</kbd></div>
+  </div>
+  <div class="body">
+    <aside>
+      <h6>Places</h6>
+      <div><i class="ico"></i>Home</div>
+      <div class="on"><i class="ico" style="background:#4c8dff"></i>Documents</div>
+      <div><i class="ico"></i>Downloads</div>
+      <div><i class="ico"></i>Pictures</div>
+      <div><i class="ico"></i>Trash</div>
+      <h6>Devices</h6>
+      <div><i class="ico"></i>nvme0n1 · 1 TB</div>
+      <div><i class="ico"></i>USB Drive</div>
+      <h6>Tags</h6>
+      <div><i class="tag" style="background:#ff6b6b"></i>Urgent</div>
+      <div><i class="tag" style="background:#ffd166"></i>Review</div>
+      <div><i class="tag" style="background:#4ade80"></i>Done</div>
+    </aside>
+    <main>
+      <div class="th"><span>Name</span><span>Size</span><span>Kind</span><span>Modified</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#4c8dff55"></i>flux</span><span class="m">—</span><span>Folder</span><span class="m">2 min ago</span></div>
+      <div class="tr sel"><span class="n"><i class="ico" style="background:#4c8dff55"></i>zuno-android</span><span class="m">—</span><span>Folder</span><span class="m">Today 14:02</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#4c8dff55"></i>dotfiles</span><span class="m">—</span><span>Folder</span><span class="m">Yesterday</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#f97316aa"></i>Cargo.toml</span><span class="m">1.2 KB</span><span>TOML</span><span class="m">Dec 14</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#a78bfaaa"></i>wallpaper-4k.png</span><span class="m">8.4 MB</span><span>Image</span><span class="m">Dec 11</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#ef4444aa"></i>invoice-2026-11.pdf</span><span class="m">212 KB</span><span>PDF</span><span class="m">Nov 30</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#22c55eaa"></i>budget.csv</span><span class="m">34 KB</span><span>CSV</span><span class="m">Nov 21</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#eab308aa"></i>backup.tar.zst</span><span class="m">2.1 GB</span><span>Archive</span><span class="m">Oct 02</span></div>
+      <div class="tr"><span class="n"><i class="ico" style="background:#64748baa"></i>notes.md</span><span class="m">6 KB</span><span>Markdown</span><span class="m">Sep 18</span></div>
+      <div style="flex:1"></div>
+      <div class="status"><span>9 items</span><span>1 selected</span><span style="margin-left:auto">412 GB free</span></div>
+    </main>
+  </div>
+  <div class="palette">
+    <div class="in"><span>›</span> move to dow</div>
+    <div class="it on">⇢ Move “zuno-android” to <b>&nbsp;Downloads</b><kbd>Enter</kbd></div>
+    <div class="it">⇢ Move to Downloads/archive</div>
+    <div class="it">⧉ Copy to Downloads</div>
+    <div class="it">⌘ Open terminal here<kbd>Ctrl `</kbd></div>
+  </div>
+</section>
+
+<!-- 2 AURORA -->
+<section class="style s2" data-name="2 · Aurora" data-note="<b>Aurora</b>: frosted glass panels on a vivid background. On Hyprland the <b>compositor does the blur</b>: the app only draws semi-transparent layers (fast, and native to your setup). Big rounded cards, a floating action dock. A good fit for <b>iced</b> or GPUI.">
+  <aside class="glass">
+    <div class="me"><i></i><div><b>Flux</b><small>user@arch</small></div></div>
+    <div class="l"><i class="ico"></i>Recent</div>
+    <div class="l"><i class="ico"></i>Home</div>
+    <div class="l on"><i class="ico" style="background:#fff"></i>Pictures</div>
+    <div class="l"><i class="ico"></i>Documents</div>
+    <div class="l"><i class="ico"></i>Downloads</div>
+    <div class="l"><i class="ico"></i>Music</div>
+    <div class="l"><i class="ico"></i>Starred</div>
+    <div class="disk"><b style="font-weight:500">nvme0n1</b><div class="b"><i></i></div><small>640 GB of 1 TB used</small></div>
+  </aside>
+  <main class="glass">
+    <div class="head"><h2>Pictures</h2><span style="opacity:.55">248 items</span>
+      <div class="q">⌕ Search Pictures…</div>
+      <div class="pill"><span class="on">Grid</span><span>List</span><span>Columns</span></div>
+    </div>
+    <div class="chips"><span>All</span><span style="background:rgba(255,255,255,.28)">Screenshots</span><span>Wallpapers</span><span>Camera</span><span>This week</span></div>
+    <div class="grid">
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#ff9a9e,#fad0c4)"></div><b>sunset-goa.jpg</b><small>4.2 MB</small></div>
+      <div class="card sel"><div class="th" style="background:linear-gradient(135deg,#a18cd1,#fbc2eb)"></div><b>hyprland-rice.png</b><small>2.8 MB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#84fab0,#8fd3f4)"></div><b>munnar-tea.jpg</b><small>5.1 MB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#30cfd0,#330867)"></div><b>night-city.jpg</b><small>3.7 MB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#f6d365,#fda085)"></div><b>dune-wall.png</b><small>9.9 MB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#5ee7df,#b490ca)"></div><b>screenshot-1218.png</b><small>640 KB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#c79081,#dfa579)"></div><b>temple.heic</b><small>3.3 MB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#0ba360,#3cba92)"></div><b>forest.jpg</b><small>6.0 MB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#667eea,#764ba2)"></div><b>gradient.svg</b><small>12 KB</small></div>
+      <div class="card"><div class="th" style="background:linear-gradient(135deg,#fccb90,#d57eeb)"></div><b>clip-2026.mp4</b><small>148 MB</small></div>
+    </div>
+  </main>
+  <div class="dock glass"><span>Share</span><span>Rename</span><span>Compress</span><span>Delete</span><span class="p">Open with…</span></div>
+</section>
+
+<!-- 3 COLUMNS -->
+<section class="style s3" data-name="3 · Columns" data-note="<b>Columns</b>: Miller columns with a live preview, like Yazi/ranger but as a GPU app. <b>Vim keys</b>, a which-key hint popup, tabs, colours by file type, all-monospace text. Very fast for keyboard users. Fits <b>any</b> framework; easiest in egui or iced.">
+  <div class="tabsbar"><span>1 ~</span><span class="on">2 Pictures/wallpapers</span><span>3 projects/flux</span></div>
+  <div class="path"><b>~</b>/<b>Pictures</b>/<b>wallpapers</b>/<em>gruvbox-mountains.png</em></div>
+  <div class="cols">
+    <div class="col">
+      <div class="d">Desktop</div><div class="d">Documents</div><div class="d">Downloads</div><div class="d">Music</div>
+      <div class="d on">Pictures</div><div class="d">Videos</div><div class="d">development</div><div class="f">.bashrc</div><div class="f">.zshrc</div>
+    </div>
+    <div class="col">
+      <div class="d">Camera</div><div class="d">Screenshots</div><div class="d on">wallpapers<span class="g">42</span></div><div class="d">memes</div><div class="p">avatar.png<span class="g">220K</span></div><div class="p">logo.svg<span class="g">9K</span></div>
+    </div>
+    <div class="col">
+      <div class="p">aurora-borealis.jpg<span class="g">6.1M</span></div>
+      <div class="p">catppuccin-cat.png<span class="g">2.0M</span></div>
+      <div class="p mk">✱ dune-dawn.jpg<span class="g">7.2M</span></div>
+      <div class="p cur">gruvbox-mountains.png<span class="g">4.4M</span></div>
+      <div class="p mk">✱ kyoto-night.jpg<span class="g">3.8M</span></div>
+      <div class="p">nord-waves.png<span class="g">1.1M</span></div>
+      <div class="p">rose-pine.png<span class="g">2.6M</span></div>
+      <div class="x">set-wall.sh<span class="g">412B</span></div>
+      <div class="f">credits.txt<span class="g">1K</span></div>
+    </div>
+    <div class="prev">
+      <div class="img"></div>
+      <div class="meta">
+        <span>Dimensions</span><span>3840 × 2160</span>
+        <span>Size</span><span>4.4 MB</span>
+        <span>Modified</span><span>2026-12-09 21:14</span>
+        <span>Perms</span><span>-rw-r--r-- user</span>
+        <span>Mime</span><span>image/png</span>
+      </div>
+    </div>
+  </div>
+  <div class="bottom"><span class="mode">NORMAL</span><span>2 marked</span><span>4/9</span><span class="r">sort: name ↑</span><span>412G free</span></div>
+  <div class="which">
+    <b>y</b><span>copy</span><b>d</b><span>cut</span>
+    <b>p</b><span>paste</span><b>r</b><span>rename</span>
+    <b>/</b><span>filter</span><b>z</b><span>jump (zoxide)</span>
+    <b>t</b><span>new tab</span><b>.</b><span>hidden</span>
+  </div>
+</section>
+
+<!-- 4 PAPER -->
+<section class="style s4" data-name="4 · Paper" data-note="<b>Paper</b>: soft, light and friendly, close to GNOME/Libadwaita and macOS Finder. Big icons, pill-shaped path bar, toasts with Undo, generous spacing. The most approachable for non-technical users. Native look with <b>gtk4-rs + libadwaita</b>, or recreated in Slint/iced.">
+  <aside>
+    <div class="wc"><i></i><i></i><i></i></div>
+    <div class="l"><i class="ico"></i>Recent</div>
+    <div class="l"><i class="ico"></i>Starred</div>
+    <div class="l on"><i class="ico" style="background:#3584e4;opacity:1"></i>Home</div>
+    <div class="l"><i class="ico"></i>Documents</div>
+    <div class="l"><i class="ico"></i>Downloads</div>
+    <div class="l"><i class="ico"></i>Pictures</div>
+    <hr>
+    <div class="l"><i class="ico"></i>USB Drive</div>
+    <div class="l"><i class="ico"></i>Network</div>
+    <div class="l"><i class="ico"></i>Trash</div>
+  </aside>
+  <main>
+    <div class="hb"><i class="btn"></i><i class="btn"></i>
+      <div class="loc"><span>⌂</span><span class="on">user</span></div>
+      <i class="btn"></i><i class="btn"></i>
+    </div>
+    <div class="content">
+      <div class="it"><div class="folder"></div><b>Desktop</b></div>
+      <div class="it sel"><div class="folder"></div><b>Documents</b></div>
+      <div class="it"><div class="folder"></div><b>Downloads</b></div>
+      <div class="it"><div class="folder"></div><b>Music</b></div>
+      <div class="it"><div class="folder"></div><b>Pictures</b></div>
+      <div class="it"><div class="folder"></div><b>Videos</b></div>
+      <div class="it"><div class="doc" data-x="PDF" style="--c:#e01b24"></div><b>resume.pdf</b><small>184 KB</small></div>
+      <div class="it"><div class="doc" data-x="DOCX"></div><b>letter.docx</b><small>42 KB</small></div>
+      <div class="it"><div class="photo" style="background:linear-gradient(135deg,#ffb88c,#de6262)"></div><b>goa.jpg</b><small>4.1 MB</small></div>
+      <div class="it"><div class="photo" style="background:linear-gradient(135deg,#a1c4fd,#c2e9fb)"></div><b>sky.png</b><small>2.2 MB</small></div>
+      <div class="it"><div class="doc" data-x="ZIP"></div><b>assets.zip</b><small>88 MB</small></div>
+      <div class="it"><div class="doc" data-x="TXT"></div><b>todo.txt</b><small>1 KB</small></div>
+    </div>
+  </main>
+  <div class="toast">Copying 3 files to USB Drive <div class="prog"><i></i></div><u>Cancel</u></div>
+</section>
+
+<!-- 5 COMMANDER -->
+<section class="style s5" data-name="5 · Commander" data-note="<b>Commander</b>: a modern take on dual-pane managers (Total Commander, Midnight Commander, Krusader), styled like GitHub dark. Two panes, F-key bar, a transfer queue and a built-in terminal. Best for moving lots of files and for power users. Fits <b>egui</b> or GPUI.">
+  <div class="tool"><span class="a">⇄ Sync dirs</span><span>⎘ Compare</span><span>✎ Bulk rename</span><span>⌕ Find</span><span>⧉ Archive</span><span style="margin-left:auto">Queue · 1 active</span></div>
+  <div class="panes">
+    <div class="pane act">
+      <div class="ph">● ~/Downloads<span class="dv">nvme0n1 · 412 GB free</span></div>
+      <div class="r h"><span></span><span>Name</span><span class="s">Size</span><span>Date</span></div>
+      <div class="r"><i class="ico" style="background:#8b949e55"></i><span>..</span><span class="s">UP</span><span class="t"></span></div>
+      <div class="r"><i class="ico" style="background:#58a6ff"></i><span>isos</span><span class="s">DIR</span><span class="t">2026-12-02</span></div>
+      <div class="r mk"><i class="ico" style="background:#d2a8ff"></i><span>arch-2026.12.iso</span><span class="s">1.2G</span><span class="t">2026-12-01</span></div>
+      <div class="r cur mk"><i class="ico" style="background:#d2a8ff"></i><span>movie-night.mkv</span><span class="s">4.6G</span><span class="t">2026-11-29</span></div>
+      <div class="r"><i class="ico" style="background:#f0883e"></i><span>source.tar.gz</span><span class="s">88M</span><span class="t">2026-11-20</span></div>
+      <div class="r"><i class="ico" style="background:#ff7b72"></i><span>statement.pdf</span><span class="s">310K</span><span class="t">2026-11-12</span></div>
+      <div class="r"><i class="ico" style="background:#7ee787"></i><span>install.sh</span><span class="s">4K</span><span class="t">2026-11-03</span></div>
+      <div class="xfer"><div class="row" style="justify-content:space-between"><span>Copying 2 files → /run/media/usb</span><span style="color:#3fb950">41%</span></div><div class="bar"><i></i></div><small>2.4 GB of 5.8 GB · 142 MB/s · 24 s left</small></div>
+    </div>
+    <div class="pane">
+      <div class="ph">○ /run/media/user/USB<span class="dv">exfat · 29 GB free</span></div>
+      <div class="r h"><span></span><span>Name</span><span class="s">Size</span><span>Date</span></div>
+      <div class="r"><i class="ico" style="background:#8b949e55"></i><span>..</span><span class="s">UP</span><span class="t"></span></div>
+      <div class="r"><i class="ico" style="background:#58a6ff"></i><span>backups</span><span class="s">DIR</span><span class="t">2026-10-11</span></div>
+      <div class="r"><i class="ico" style="background:#58a6ff"></i><span>photos-2025</span><span class="s">DIR</span><span class="t">2026-01-04</span></div>
+      <div class="r"><i class="ico" style="background:#d2a8ff"></i><span>trip.mp4</span><span class="s">2.2G</span><span class="t">2026-08-15</span></div>
+      <div class="r"><i class="ico" style="background:#ff7b72"></i><span>passport-scan.pdf</span><span class="s">1.1M</span><span class="t">2026-03-22</span></div>
+    </div>
+  </div>
+  <div class="term"><b>user@arch</b> ~/Downloads $ sha256sum arch-2026.12.iso<br>9f2c…e81a  arch-2026.12.iso<br><b>user@arch</b> ~/Downloads $ ▍</div>
+  <div class="fk"><span><kbd>F3</kbd>View</span><span><kbd>F4</kbd>Edit</span><span><kbd>F5</kbd>Copy</span><span><kbd>F6</kbd>Move</span><span><kbd>F7</kbd>Mkdir</span><span><kbd>F8</kbd>Delete</span><span><kbd>Tab</kbd>Switch</span><span><kbd>Ctrl O</kbd>Shell</span></div>
+</section>
+
+</div>
+
+<script>
+  const secs = [...document.querySelectorAll('.style')];
+  const tabs = document.getElementById('tabs'), note = document.getElementById('note');
+  function show(i) {
+    secs.forEach((s, j) => s.classList.toggle('on', i === j));
+    [...tabs.children].forEach((b, j) => b.classList.toggle('on', i === j));
+    note.innerHTML = secs[i].dataset.note;
+    history.replaceState(null, '', '#' + (i + 1));
+  }
+  secs.forEach((s, i) => { const b = document.createElement('button'); b.textContent = s.dataset.name; b.onclick = () => show(i); tabs.appendChild(b); });
+  addEventListener('keydown', e => { const n = +e.key; if (n >= 1 && n <= secs.length) show(n - 1); });
+  show(Math.max(0, Math.min(secs.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1)));
+</script>
+</body>
+</html>

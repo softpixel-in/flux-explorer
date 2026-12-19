@@ -1,0 +1,54 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-24.04
+            bin: flux
+          - name: windows-x86_64
+            os: windows-latest
+            bin: flux.exe
+          - name: macos-arm64
+            os: macos-latest
+            bin: flux
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Linux build dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            pkg-config clang libfontconfig1-dev libfreetype-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libwayland-dev libvulkan-dev libx11-dev libx11-xcb-dev libxcb1-dev libxcb-xkb-dev libssl-dev
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test
+        run: cargo test --bin flux
+
+      - name: Build (release)
+        run: cargo build --release
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flux-${{ matrix.name }}
+          path: target/release/${{ matrix.bin }}
+          if-no-files-found: error

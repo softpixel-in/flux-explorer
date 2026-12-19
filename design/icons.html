@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Flux — app icon concepts</title>
+<style>
+  :root { --bg:#0f0f0f; --chrome:#141414; --line:#262626; --txt:#e8e6e1; --dim:#8a8780; --faint:#5a5853; --acc:#ff5a1f; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--txt); font-family:"GeistMono Nerd Font Mono", "Geist Mono", monospace; padding:40px 48px; }
+  h1 { font-size:18px; font-weight:500; }
+  .sub { color:var(--dim); font-size:12px; margin:6px 0 30px; }
+  .grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; }
+  .card { background:var(--chrome); border:1px solid var(--line); border-radius:10px; padding:20px; }
+  .head { display:flex; justify-content:space-between; font-size:12px; margin-bottom:16px; }
+  .head b { font-weight:500; } .head span { color:var(--faint); }
+  .big { display:flex; justify-content:center; padding:6px 0 18px; }
+  .sizes { display:flex; align-items:flex-end; gap:14px; padding:12px 14px; border-radius:8px; background:#1a1a1a; }
+  .sizes.light { background:#e9e6df; margin-top:8px; }
+  .idea { color:var(--dim); font-size:11px; line-height:1.5; margin-top:14px; min-height:50px; }
+  .tag { color:var(--faint); font-size:10px; margin-left:auto; align-self:center; }
+  .sizes.light .tag { color:#8d887d; }
+</style>
+</head>
+<body>
+<h1>Flux · app icon concepts</h1>
+<div class="sub">Original concepts from Flux's own UI: the column trail, orange #ff5a1f on matte black, monospace. Shown at 160 · 64 · 48 · 32 · 16 px, on dark and light.</div>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <!-- shared tile -->
+    <symbol id="tile" viewBox="0 0 512 512">
+      <rect x="8" y="8" width="496" height="496" rx="116" fill="#0f0f0f"/>
+      <rect x="8.5" y="8.5" width="495" height="495" rx="115.5" fill="none" stroke="#2a2a2a" stroke-width="3"/>
+    </symbol>
+
+    <!-- A · Trail: three columns, the selected row steps down and lands in orange -->
+    <symbol id="A" viewBox="0 0 512 512">
+      <use href="#tile"/>
+      <rect x="104" y="128" width="88" height="256" rx="18" fill="#1d1d1d"/>
+      <rect x="212" y="128" width="88" height="256" rx="18" fill="#1d1d1d"/>
+      <rect x="320" y="128" width="88" height="256" rx="18" fill="#1d1d1d"/>
+      <rect x="104" y="160" width="88" height="44" rx="12" fill="#3a3a3a"/>
+      <rect x="212" y="234" width="88" height="44" rx="12" fill="#5c5b58"/>
+      <rect x="320" y="308" width="88" height="44" rx="12" fill="#ff5a1f"/>
+    </symbol>
+
+    <!-- B · F monogram built from a column and two rows -->
+    <symbol id="B" viewBox="0 0 512 512">
+      <use href="#tile"/>
+      <rect x="150" y="118" width="64" height="276" rx="16" fill="#e8e6e1"/>
+      <rect x="150" y="118" width="224" height="64" rx="16" fill="#e8e6e1"/>
+      <rect x="150" y="228" width="178" height="64" rx="16" fill="#ff5a1f"/>
+    </symbol>
+
+    <!-- C · Folder with a block cursor -->
+    <symbol id="C" viewBox="0 0 512 512">
+      <use href="#tile"/>
+      <path d="M112 168a28 28 0 0 1 28-28h76l34 34h122a28 28 0 0 1 28 28v150a28 28 0 0 1-28 28H140a28 28 0 0 1-28-28z" fill="none" stroke="#e8e6e1" stroke-width="22" stroke-linejoin="round"/>
+      <rect x="300" y="250" width="44" height="72" rx="6" fill="#ff5a1f"/>
+      <rect x="168" y="292" width="100" height="22" rx="8" fill="#5c5b58"/>
+    </symbol>
+
+    <!-- D · ~/ prompt -->
+    <symbol id="D" viewBox="0 0 512 512">
+      <use href="#tile"/>
+      <path d="M110 272c18-34 44-46 70-30s48 22 70-12" fill="none" stroke="#e8e6e1" stroke-width="30" stroke-linecap="round"/>
+      <path d="M346 150l-62 212" stroke="#e8e6e1" stroke-width="30" stroke-linecap="round"/>
+      <rect x="350" y="300" width="56" height="62" rx="8" fill="#ff5a1f"/>
+    </symbol>
+
+    <!-- E · Folder split into Miller columns -->
+    <symbol id="E" viewBox="0 0 512 512">
+      <use href="#tile"/>
+      <path d="M104 176a24 24 0 0 1 24-24h82l30 30h144a24 24 0 0 1 24 24v6H104z" fill="#3a3a3a"/>
+      <rect x="104" y="208" width="96" height="164" rx="14" fill="#2c2c2c"/>
+      <rect x="208" y="208" width="96" height="164" rx="14" fill="#5c5b58"/>
+      <rect x="312" y="208" width="96" height="164" rx="14" fill="#ff5a1f"/>
+    </symbol>
+
+    <!-- F · Flow: three lines bend into one direction (flux) -->
+    <symbol id="F" viewBox="0 0 512 512">
+      <use href="#tile"/>
+      <path d="M112 170h96c60 0 60 86 120 86h72" fill="none" stroke="#5c5b58" stroke-width="30" stroke-linecap="round"/>
+      <path d="M112 342h96c60 0 60-86 120-86h72" fill="none" stroke="#5c5b58" stroke-width="30" stroke-linecap="round"/>
+      <path d="M112 256h288" stroke="#ff5a1f" stroke-width="30" stroke-linecap="round"/>
+      <circle cx="400" cy="256" r="30" fill="#ff5a1f"/>
+    </symbol>
+
+    <!-- G · Selected row: a list with the active row in accent, arrow into the next column -->
+    <symbol id="G" viewBox="0 0 512 512">
+      <use href="#tile"/>
+      <rect x="112" y="134" width="190" height="34" rx="10" fill="#3a3a3a"/>
+      <rect x="112" y="196" width="190" height="34" rx="10" fill="#3a3a3a"/>
+      <rect x="96" y="250" width="222" height="52" rx="14" fill="#ff5a1f"/>
+      <rect x="112" y="322" width="190" height="34" rx="10" fill="#3a3a3a"/>
+      <rect x="112" y="378" width="130" height="34" rx="10" fill="#2a2a2a"/>
+      <path d="M352 222l52 54-52 54" fill="none" stroke="#e8e6e1" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+
+    <!-- H · Orange tile, black columns (inverted, loud in a dock) -->
+    <symbol id="H" viewBox="0 0 512 512">
+      <rect x="8" y="8" width="496" height="496" rx="116" fill="#ff5a1f"/>
+      <rect x="112" y="128" width="72" height="256" rx="16" fill="#0f0f0f" opacity=".35"/>
+      <rect x="220" y="128" width="72" height="256" rx="16" fill="#0f0f0f" opacity=".6"/>
+      <rect x="328" y="128" width="72" height="256" rx="16" fill="#0f0f0f"/>
+      <rect x="328" y="232" width="72" height="48" rx="12" fill="#ff5a1f"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  const concepts = [
+    ["A", "Trail", "The selected row steps down through three columns and lands in orange, the path you just walked. Most 'Flux' of the set."],
+    ["B", "F monogram", "An F built from one column and two rows; the middle row is the selection. Strong at small sizes."],
+    ["C", "Folder + cursor", "Familiar folder outline with a terminal block cursor: file manager, keyboard-first."],
+    ["D", "~/ prompt", "Home-as-root in one glyph. Very terminal; reads less as a file manager to non-terminal users."],
+    ["E", "Column folder", "A folder whose body is split into Miller columns fading into the accent."],
+    ["F", "Flow", "Lines converging into one stream: the name 'Flux'. Abstract, less obviously files."],
+    ["G", "Selected row", "A list with the active row lit and an arrow into the next column: how Flux feels to use."],
+    ["H", "Inverted", "Orange tile with dark columns. Loudest in a dock or launcher, the opposite of matte."],
+  ];
+  const sizes = [64, 48, 32, 16];
+  const svg = (id, s) => `<svg width="${s}" height="${s}" viewBox="0 0 512 512"><use href="#${id}"/></svg>`;
+  document.getElementById("grid").innerHTML = concepts.map(([id, name, idea]) => `
+    <div class="card">
+      <div class="head"><b>${id} · ${name}</b><span>512 master</span></div>
+      <div class="big">${svg(id, 160)}</div>
+      <div class="sizes">${sizes.map(s => svg(id, s)).join("")}<div class="tag">dark</div></div>
+      <div class="sizes light">${sizes.map(s => svg(id, s)).join("")}<div class="tag">light</div></div>
+      <div class="idea">${idea}</div>
+    </div>`).join("");
+</script>
+</body>
+</html>

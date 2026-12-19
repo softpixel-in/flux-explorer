@@ -1,0 +1,96 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Flux — icons per platform</title>
+<style>
+  * { box-sizing:border-box; margin:0; }
+  body { background:#0f0f0f; color:#e8e6e1; font-family:"GeistMono Nerd Font Mono", monospace; padding:36px 44px; }
+  h1 { font-size:18px; font-weight:500; }
+  .sub { color:#8a8780; font-size:12px; margin:6px 0 26px; }
+  .cols { display:grid; grid-template-columns:repeat(3, 1fr); gap:18px; }
+  .card { background:#141414; border:1px solid #262626; border-radius:10px; padding:20px; }
+  .head { display:flex; justify-content:space-between; font-size:12px; margin-bottom:14px; }
+  .head span { color:#5a5853; }
+  .hero { display:flex; justify-content:center; gap:22px; padding:8px 0 16px; }
+  .hero img { width:150px; height:150px; }
+  .label { color:#5a5853; font-size:10px; margin:12px 0 6px; }
+  .scene { border-radius:8px; padding:12px 14px; display:flex; align-items:center; gap:14px; }
+  .note { color:#8a8780; font-size:11px; line-height:1.55; margin-top:14px; }
+  /* scenes */
+  .rofi { background:#1a1b1e; border:1px solid #2c2d31; flex-direction:column; align-items:stretch; gap:4px; padding:10px; }
+  .rofi .row { display:flex; align-items:center; gap:12px; padding:6px 8px; border-radius:6px; font-size:12px; color:#cfcac0; }
+  .rofi .row.sel { background:#2b2c31; }
+  .lightpanel { background:#ecebe7; color:#333; font-size:12px; }
+  .taskbar { justify-content:center; gap:6px; padding:8px; }
+  .taskbar .slot { width:40px; height:40px; border-radius:5px; display:flex; align-items:center; justify-content:center; }
+  .tb-light { background:#f3f3f3; } .tb-light .slot.on { background:#e3e3e3; }
+  .tb-dark { background:#202020; } .tb-dark .slot.on { background:#2d2d2d; }
+  .explorer { background:#f9f9f9; color:#222; font-size:11px; }
+  .explorer.dark { background:#1c1c1c; color:#ddd; }
+  .dock { justify-content:center; gap:10px; padding:8px 14px; border-radius:18px; margin:0 auto; }
+  .dock-light { background:linear-gradient(#dfe6f0,#c9d3e2); }
+  .dock-dark { background:linear-gradient(#2a2d33,#1b1d21); }
+  .dot { width:58px; height:58px; border-radius:13px; }
+  .dot.a { background:linear-gradient(#5ab1ff,#1e6fe0); } .dot.b { background:linear-gradient(#ffd35a,#f2a01e); } .dot.c { background:linear-gradient(#8ee07a,#3aa35a); }
+  .gen { width:22px; height:22px; border-radius:5px; background:#3a3b40; }
+  .tb-light .gen { background:#c9c9c9; }
+</style>
+</head>
+<body>
+<h1>Flux · app icon per platform</h1>
+<div class="sub">One identity (concept E: folder split into Miller columns, fading into orange), drawn in each platform's own idiom.</div>
+
+<div class="cols">
+  <!-- Linux -->
+  <div class="card">
+    <div class="head"><b>Linux</b><span>flat tile · SVG + PNG</span></div>
+    <div class="hero"><img src="../assets/icon/flux-dark.svg"><img src="../assets/icon/flux-light.svg"></div>
+    <div class="label">LAUNCHER (rofi)</div>
+    <div class="scene rofi">
+      <div class="row"><div class="gen"></div>Firefox</div>
+      <div class="row sel"><img src="../assets/icon/flux-dark.svg" width="28"> Flux</div>
+      <div class="row"><div class="gen"></div>Files</div>
+    </div>
+    <div class="label">LIGHT PANEL · 48 / 32 / 24 / 16</div>
+    <div class="scene lightpanel">
+      <img src="../assets/icon/flux-light.svg" width="48"><img src="../assets/icon/flux-light.svg" width="32"><img src="../assets/icon/flux-light.svg" width="24"><img src="../assets/icon/flux-light.svg" width="16">
+      <span style="margin-left:auto;color:#888">auto → light themes</span>
+    </div>
+    <div class="note">Freedesktop icon theme (hicolor). Dark and light; Flux switches with the theme (auto) or by setting.</div>
+  </div>
+
+  <!-- Windows -->
+  <div class="card">
+    <div class="head"><b>Windows 11</b><span>Fluent · .ico</span></div>
+    <div class="hero"><img src="../assets/icon/windows/flux.svg"></div>
+    <div class="label">TASKBAR · light / dark</div>
+    <div class="scene taskbar tb-light">
+      <div class="slot"><div class="gen"></div></div><div class="slot on"><img src="../assets/icon/windows/png/24.png"></div><div class="slot"><div class="gen"></div></div>
+    </div>
+    <div class="scene taskbar tb-dark" style="margin-top:8px">
+      <div class="slot"><div class="gen"></div></div><div class="slot on"><img src="../assets/icon/windows/png/24.png"></div><div class="slot"><div class="gen"></div></div>
+    </div>
+    <div class="label">DESKTOP / START · 48 · 32 · 16</div>
+    <div class="scene explorer">
+      <img src="../assets/icon/windows/png/48.png"><img src="../assets/icon/windows/png/32.png"><img src="../assets/icon/windows/png/16.png"><span style="margin-left:auto">Flux</span>
+    </div>
+    <div class="scene explorer dark" style="margin-top:8px">
+      <img src="../assets/icon/windows/png/48.png"><img src="../assets/icon/windows/png/32.png"><img src="../assets/icon/windows/png/16.png"><span style="margin-left:auto">Flux</span>
+    </div>
+    <div class="note">No backplate, top light and a soft shadow, as Fluent app icons are drawn. One icon for light and dark taskbars.</div>
+  </div>
+
+  <!-- macOS -->
+  <div class="card">
+    <div class="head"><b>macOS</b><span>squircle · .icns</span></div>
+    <div class="hero"><img src="../assets/icon/macos/flux-default.svg"><img src="../assets/icon/macos/flux-dark.svg"></div>
+    <div class="label">DOCK · light</div>
+    <div class="scene" style="padding:4px 0"><div class="scene dock dock-light"><div class="dot a"></div><img src="../assets/icon/macos/flux-default.svg" width="72" style="margin:-7px"><div class="dot b"></div><div class="dot c"></div></div></div>
+    <div class="label">DOCK · dark appearance</div>
+    <div class="scene" style="padding:4px 0"><div class="scene dock dock-dark"><div class="dot a"></div><img src="../assets/icon/macos/flux-dark.svg" width="72" style="margin:-7px"><div class="dot b"></div><div class="dot c"></div></div></div>
+    <div class="note">Apple's 1024 grid (824 body), continuous-corner squircle, depth and a glass highlight on the accent column. Default + dark appearance.</div>
+  </div>
+</div>
+</body>
+</html>
