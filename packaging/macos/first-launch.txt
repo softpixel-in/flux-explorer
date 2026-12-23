@@ -17,4 +17,4 @@ Or, in Terminal:
 
   xattr -dr com.apple.quarantine /Applications/Flux.app
 
-Source code and checksums: https://github.com/softpixel-in/flux-explorer
+Source code and checksums: https://github.com/Najeer-k11/flux-explorer

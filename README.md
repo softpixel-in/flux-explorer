@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/softpixel-in/flux-explorer/actions/workflows/build.yml"><img src="https://github.com/softpixel-in/flux-explorer/actions/workflows/build.yml/badge.svg" alt="build"></a>
+  <a href="https://github.com/Najeer-k11/flux-explorer/actions/workflows/build.yml"><img src="https://github.com/Najeer-k11/flux-explorer/actions/workflows/build.yml/badge.svg" alt="build"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff5a1f" alt="MIT license"></a>
   <img src="https://img.shields.io/badge/platforms-Linux%20%7C%20Windows%20%7C%20macOS-262626" alt="Linux, Windows, macOS">
   <img src="https://img.shields.io/badge/Rust-2024-262626?logo=rust&logoColor=white" alt="Rust 2024">
@@ -87,7 +87,7 @@ Included: Matte Black, Tokyo Night, Catppuccin, Gruvbox, Everforest, Kanagawa, N
 
 ## Install
 
-Download the package for your system from the [latest release](https://github.com/softpixel-in/flux-explorer/releases/latest).
+Download the package for your system from the [latest release](https://github.com/Najeer-k11/flux-explorer/releases/latest).
 
 | System | Download | Install |
 |---|---|---|
@@ -99,12 +99,12 @@ Download the package for your system from the [latest release](https://github.co
 
 **Windows.** SmartScreen may warn once because the installer is not code-signed yet: **More info**, then **Run anyway**.
 
-Development builds of every commit are attached to each [build run](https://github.com/softpixel-in/flux-explorer/actions/workflows/build.yml) under Artifacts.
+Development builds of every commit are attached to each [build run](https://github.com/Najeer-k11/flux-explorer/actions/workflows/build.yml) under Artifacts.
 
 ### Build from source
 
 ```sh
-git clone https://github.com/softpixel-in/flux-explorer.git
+git clone https://github.com/Najeer-k11/flux-explorer.git
 cd flux-explorer
 cargo build --release
 ./target/release/flux            # or: flux ~/Downloads

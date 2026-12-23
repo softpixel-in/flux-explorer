@@ -4,7 +4,7 @@
 <dict>
   <key>CFBundleName</key><string>Flux</string>
   <key>CFBundleDisplayName</key><string>Flux</string>
-  <key>CFBundleIdentifier</key><string>in.softpixel.flux</string>
+  <key>CFBundleIdentifier</key><string>io.github.najeer-k11.flux</string>
   <key>CFBundleExecutable</key><string>flux</string>
   <key>CFBundleIconFile</key><string>flux</string>
   <key>CFBundlePackageType</key><string>APPL</string>

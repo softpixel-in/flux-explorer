@@ -9,7 +9,7 @@ fn main() {
             res.set_icon("assets/icon/windows/flux.ico")
                 .set("ProductName", "Flux")
                 .set("FileDescription", "Flux file explorer")
-                .set("CompanyName", "softpixel")
+                .set("CompanyName", "Najeer")
                 .set("LegalCopyright", "MIT License");
             res.compile().expect("embedding Windows resources");
         }
